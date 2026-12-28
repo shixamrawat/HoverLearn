@@ -54,7 +54,10 @@ suite('Interactive explanations', () => {
     'const n = input' + '.map(f)'.repeat(25),
   ])
     test('walkthrough for ' + code.slice(0, 20), () => {
-      const prompt = promptFor(selection(code), 'concise');
+      const context = selection(code);
+      const prompt = promptFor(context, 'concise');
+      assert.equal(promptFor(context, 'balanced'), prompt);
+      assert.equal(promptFor(context, 'detailed'), prompt);
       assert.match(prompt, /walkthrough/);
       assert.match(prompt, /side effects/);
       assert.match(prompt, /untrusted/);
@@ -82,11 +85,13 @@ suite('Interactive explanations', () => {
   let calls: string[];
   let hover: HoverProvider;
   let wait: number;
+  let onFirstRequest: (() => void) | undefined;
   setup(() => {
     token = new vscode.CancellationTokenSource();
     events = new vscode.EventEmitter<void>();
     calls = [];
     wait = 2;
+    onFirstRequest = undefined;
     const provider: AIProvider = {
       name: 'Fixture',
       id: 'fixture',
@@ -98,7 +103,16 @@ suite('Interactive explanations', () => {
         id: 'demo',
         generate: async (prompt, signal) => {
           calls.push(prompt);
-          await sleep(wait);
+          if (onFirstRequest && calls.length === 1) {
+            const started = onFirstRequest;
+            await new Promise<void>((resolve) => {
+              const subscription = signal.onCancellationRequested(() => {
+                subscription.dispose();
+                resolve();
+              });
+              started();
+            });
+          } else await sleep(wait);
           if (signal.isCancellationRequested) throw new vscode.CancellationError();
           return JSON.stringify(walkthrough);
         },
@@ -237,13 +251,18 @@ suite('Interactive explanations', () => {
   test('moving the selection during generation cancels the request without caching', async () => {
     const editor = await open('const sum = a + b;');
     const original = editor.selection;
-    wait = 100;
-    const job = hover.explainSelection(editor, token.token).catch((e) => {
-      assert.ok(e instanceof vscode.CancellationError);
+    // Hold the first generation until the host delivers the selection event.
+    const started = new Promise<void>((resolve) => {
+      onFirstRequest = resolve;
     });
-    for (let i = 0; i < 50 && !calls.length; i++) await sleep(10);
+    const cancelled = assert.rejects(
+      hover.explainSelection(editor, token.token),
+      vscode.CancellationError,
+    );
+    await started;
+    assert.equal(calls.length, 1);
     editor.selection = new vscode.Selection(0, 0, 0, 3);
-    await job;
+    await cancelled;
     editor.selection = original;
     await hover.explainSelection(editor, token.token);
     assert.equal(calls.length, 2);
