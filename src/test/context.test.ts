@@ -251,6 +251,27 @@ suite('Local meaning in the provider payload', () => {
 });
 
 suite('Conservative framework evidence', () => {
+  const middleware = `
+    import express from 'express';
+    const app = express();
+    app.use((req, res, next) => {
+      next();
+      function run(next) {
+        next();
+      }
+    });
+  `;
+  test('outer next retains Express middleware evidence', () => {
+    const start = middleware.indexOf('next()');
+    const outer = extract(middleware, 'next', { start, end: start + 'next'.length })!;
+    assert.equal(outer.meaning, 'express next');
+    assert.match(promptFor(outer, 'concise'), /middleware/i);
+  });
+  test('nested next shadows the Express middleware parameter', () => {
+    const inner = extract(middleware, 'next')!;
+    assert.equal(inner.meaning, 'unresolved call');
+    assert.doesNotMatch(promptFor(inner, 'concise'), /middleware/i);
+  });
   test('an Express NextFunction parameter can identify a standalone middleware', () => {
     const source =
       "import type {NextFunction as Done} from 'express'; function check(req: Request,res: Response,next: Done){next()}";

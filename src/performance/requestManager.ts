@@ -9,6 +9,7 @@ interface Budget {
   retryAt: number;
 }
 interface Generation {
+  current: Set<() => boolean>;
   budget: Budget;
   explicit: boolean;
   aiMs?: number;
@@ -17,7 +18,6 @@ interface Generation {
 interface Flight {
   generation: Generation;
   source: vscode.CancellationTokenSource;
-  consumers: number;
   task: Promise<string>;
 }
 function delay(ms: number, token: vscode.CancellationToken) {
@@ -78,7 +78,8 @@ export class RequestManager {
     const { budget, explicit } = generation;
     try {
       await delay(wait, source.token);
-      if (source.token.isCancellationRequested) throw new vscode.CancellationError();
+      if (source.token.isCancellationRequested || ![...generation.current].some((check) => check()))
+        throw new vscode.CancellationError();
       const now = Date.now();
       budget.sent = budget.sent.filter((t) => now - t < 60000);
       if (now < budget.retryAt || budget.sent.length >= this.options.rateLimit - (explicit ? 0 : 1))
@@ -92,7 +93,8 @@ export class RequestManager {
         generation.aiMs = performance.now() - started;
       }
       const value = generation.validate ? generation.validate(raw) : raw;
-      if (source.token.isCancellationRequested) throw new vscode.CancellationError();
+      if (source.token.isCancellationRequested || ![...generation.current].some((check) => check()))
+        throw new vscode.CancellationError();
       if (!value.trim() || value.length > 2000) throw new ExplanationError('invalid');
       this.cache.set(key, value);
       return value;
@@ -116,6 +118,8 @@ export class RequestManager {
     token: vscode.CancellationToken,
     wait: number,
     options?: {
+      /** Revalidate consumer-specific consent after a wait and before caching. */
+      isCurrent?: () => boolean;
       refresh?: boolean;
       validate?: (raw: string) => string;
       /** Included only in the local digest, never forwarded to the model. */
@@ -126,6 +130,14 @@ export class RequestManager {
     },
   ) {
     if (token.isCancellationRequested) throw new vscode.CancellationError();
+    const current = () => {
+      try {
+        return !token.isCancellationRequested && (options?.isCurrent?.() ?? true);
+      } catch {
+        return false;
+      }
+    };
+    if (!current()) throw new vscode.CancellationError();
     const key = createHash('sha256')
       .update(JSON.stringify([providerId, model.id, prompt, options?.selectionText]))
       .digest('hex');
@@ -149,22 +161,27 @@ export class RequestManager {
         wait = Math.max(wait, resumeAt - Date.now() + 1);
         if (wait > 0) options?.onWait?.(wait);
       }
-      const generation: Generation = { budget, explicit, validate: options?.validate };
+      const generation: Generation = {
+        current: new Set(),
+        budget,
+        explicit,
+        validate: options?.validate,
+      };
       flight = {
         source,
         generation,
-        consumers: 0,
         task: this.run(key, model, prompt, wait, source, generation),
       };
       this.pending.set(key, flight);
     }
     const shared = flight;
-    shared.consumers++;
+    shared.generation.current.add(current);
     try {
       return await new Promise<string>((resolve, reject) => {
         const subscription = token.onCancellationRequested(() => {
           subscription.dispose();
-          if (--shared.consumers === 0 && this.pending.get(key) === shared) {
+          shared.generation.current.delete(current);
+          if (shared.generation.current.size === 0 && this.pending.get(key) === shared) {
             this.pending.delete(key);
             shared.source.cancel();
           }
@@ -173,7 +190,8 @@ export class RequestManager {
         shared.task.then(
           (value) => {
             subscription.dispose();
-            resolve(value);
+            if (current()) resolve(value);
+            else reject(new vscode.CancellationError());
           },
           (err) => {
             subscription.dispose();

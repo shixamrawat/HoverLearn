@@ -2,7 +2,7 @@
 
 The [Universal Language Support milestone](https://github.com/shixamrawat/HoverLearn/milestone/1) tracks [RFC 0001](0001-universal-context.md). U01–U14 are stable planning IDs. Search the milestone by ID for the live discussion and assignee. The sections below describe scope, prerequisites and updated acceptance criteria. For current readiness use [ready tasks](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22) and [blocked tasks](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20blocked%22).
 
-U01 (#9) is claimed by `@aayush-rajgupta`, and #5 is claimed by `@rahulagnihotri51`. Do not duplicate or substantially rewrite that work without coordinating on the issue. New contributors should start with U06 or one of the community verification/documentation issues, or check the ready list.
+U01 (#9) is claimed by `@aayush-rajgupta`, and #5 by `@rahulagnihotri51` has merged. Coordinate on #9 before starting related work. Check linked pull requests as well as the ready list.
 
 ## Verified baseline
 
@@ -17,14 +17,14 @@ GitHub uses the labels `owner: maintainer` and `owner: community` together with 
 | Work item | Issue                                                      | Priority | Difficulty   | Depends on    | Ownership                                 | Readiness / notes                                   |
 | --------- | ---------------------------------------------------------- | -------- | ------------ | ------------- | ----------------------------------------- | --------------------------------------------------- |
 | U01       | [#9](https://github.com/shixamrawat/HoverLearn/issues/9)   | P0       | beginner     | —             | Community (claimed by `@aayush-rajgupta`) | Claimed; coordinate before starting                 |
-| U02       | [#10](https://github.com/shixamrawat/HoverLearn/issues/10) | P0       | advanced     | —             | Maintainer                                | Ready; defines shared contracts                     |
-| U03       | [#11](https://github.com/shixamrawat/HoverLearn/issues/11) | P0       | advanced     | U02           | Maintainer                                | Blocked on U02; privacy and budget finalizer        |
+| U02       | [#10](https://github.com/shixamrawat/HoverLearn/issues/10) | P0       | advanced     | —             | Maintainer                                | Merged in #26                                       |
+| U03       | [#11](https://github.com/shixamrawat/HoverLearn/issues/11) | P0       | advanced     | U02           | Maintainer                                | Merged in #28                                       |
 | U04       | [#12](https://github.com/shixamrawat/HoverLearn/issues/12) | P1       | advanced     | U01, U02      | Maintainer                                | Blocked; Babel isolation and JS/TS parity           |
-| U05       | [#13](https://github.com/shixamrawat/HoverLearn/issues/13) | P1       | intermediate | U02           | Community, maintainer review              | Blocked; parser-free target and selection extractor |
-| U06       | [#14](https://github.com/shixamrawat/HoverLearn/issues/14) | P1       | beginner     | —             | Community, maintainer review              | Ready; good first issue                             |
-| U07       | [#15](https://github.com/shixamrawat/HoverLearn/issues/15) | P1       | advanced     | U03, U05      | Maintainer                                | Blocked; reviewed selection flow                    |
+| U05       | [#13](https://github.com/shixamrawat/HoverLearn/issues/13) | P1       | intermediate | U02           | Community, maintainer review              | Merged in #29                                       |
+| U06       | [#14](https://github.com/shixamrawat/HoverLearn/issues/14) | P1       | beginner     | —             | Community, maintainer review              | Merged in #30                                       |
+| U07       | [#15](https://github.com/shixamrawat/HoverLearn/issues/15) | P1       | advanced     | U03, U05      | Maintainer                                | Ready after #28 and #29                             |
 | U08       | [#16](https://github.com/shixamrawat/HoverLearn/issues/16) | P1       | advanced     | U01–U07       | Maintainer                                | Blocked; universal selection integration            |
-| U09       | [#17](https://github.com/shixamrawat/HoverLearn/issues/17) | P2       | advanced     | U02           | Maintainer                                | Blocked; bounded provider command runner            |
+| U09       | [#17](https://github.com/shixamrawat/HoverLearn/issues/17) | P2       | advanced     | U02           | Maintainer                                | Ready after #26                                     |
 | U10       | [#18](https://github.com/shixamrawat/HoverLearn/issues/18) | P2       | intermediate | U09           | Community, maintainer review              | Blocked; same-document symbols and definitions      |
 | U11       | [#19](https://github.com/shixamrawat/HoverLearn/issues/19) | P2       | intermediate | U09           | Community, maintainer review              | Blocked; signatures and semantic tokens             |
 | U12       | [#20](https://github.com/shixamrawat/HoverLearn/issues/20) | P2       | advanced     | U08, U10, U11 | Maintainer                                | Blocked; cache, request scheduling and measurements |
@@ -33,14 +33,14 @@ GitHub uses the labels `owner: maintainer` and `owner: community` together with 
 
 ### Existing verification, documentation and bug work
 
-| Issue                                                    | Area                            | Difficulty | Ownership                                  | Readiness / notes                               |
-| -------------------------------------------------------- | ------------------------------- | ---------- | ------------------------------------------ | ----------------------------------------------- |
-| [#1](https://github.com/shixamrawat/HoverLearn/issues/1) | Profile installation guide      | beginner   | Community, maintainer review               | Good first issue                                |
-| [#2](https://github.com/shixamrawat/HoverLearn/issues/2) | Windows hover/shortcut check    | beginner   | Community, maintainer review               | Good first issue, help wanted                   |
-| [#3](https://github.com/shixamrawat/HoverLearn/issues/3) | Linux clean install check       | beginner   | Community, maintainer review               | Help wanted                                     |
-| [#4](https://github.com/shixamrawat/HoverLearn/issues/4) | Screen-reader walkthrough check | beginner   | Community, maintainer review               | Accessibility, help wanted                      |
-| [#5](https://github.com/shixamrawat/HoverLearn/issues/5) | Shadowed `next` callback        | beginner   | Community (claimed by `@rahulagnihotri51`) | Claimed; coordinate before starting             |
-| [#7](https://github.com/shixamrawat/HoverLearn/issues/7) | Future provider consent design  | advanced   | Community, maintainer review               | Design only, help wanted; preview stays Copilot |
+| Issue                                                    | Area                            | Difficulty | Ownership                    | Readiness / notes                               |
+| -------------------------------------------------------- | ------------------------------- | ---------- | ---------------------------- | ----------------------------------------------- |
+| [#1](https://github.com/shixamrawat/HoverLearn/issues/1) | Profile installation guide      | beginner   | Community, maintainer review | Good first issue                                |
+| [#2](https://github.com/shixamrawat/HoverLearn/issues/2) | Windows hover/shortcut check    | beginner   | Community, maintainer review | Good first issue, help wanted                   |
+| [#3](https://github.com/shixamrawat/HoverLearn/issues/3) | Linux clean install check       | beginner   | Community, maintainer review | Help wanted                                     |
+| [#4](https://github.com/shixamrawat/HoverLearn/issues/4) | Screen-reader walkthrough check | beginner   | Community, maintainer review | Accessibility, help wanted                      |
+| [#5](https://github.com/shixamrawat/HoverLearn/issues/5) | Shadowed `next` callback        | beginner   | Community (merged in #25)    | Claimed; coordinate before starting             |
+| [#7](https://github.com/shixamrawat/HoverLearn/issues/7) | Future provider consent design  | advanced   | Community, maintainer review | Design only, help wanted; preview stays Copilot |
 
 **Maintainer-led foundational work:** U02, U03, U04, U07, U08, U09 and U12. These define shared contracts, privacy and budget decisions, Babel isolation, consent and review behavior, provider isolation, and cache/request integration. The maintainer owns readiness labels, consent policy and merges.
 
@@ -76,10 +76,10 @@ Use `src/test/evaluation.test.ts` and `evaluation/cases.json`. Add a companion r
 
 In `src/context/`, introduce the RFC’s candidate, typed fact and outcome contracts. Provide a fake extractor and a compatibility wrapper for the existing worker.
 
-- [ ] Represent unavailable, blocked and cancelled outcomes separately for hover and selection. Map every ContextProblem and handle the existing undefined result without defaulting it to safe.
-- [ ] Test a blocked adapter followed by a permissive adapter. The second adapter must never run. Test timeout, cancellation and worker exit separately.
-- [ ] Keep the model-facing JSON stable. Demonstrate the interface works in a unit test without importing Babel or VS Code at runtime.
-- [ ] Keep candidate, fact and outcome contracts language- and provider-neutral: language ID and policy/schema identity are local metadata, and no Copilot or Babel runtime type enters the shared contract.
+- [x] Represent unavailable, blocked and cancelled outcomes separately for hover and selection. Map every ContextProblem and handle the existing undefined result without defaulting it to safe.
+- [x] Test a blocked adapter followed by a permissive adapter. The second adapter must never run. Test timeout, cancellation and worker exit separately.
+- [x] Keep the model-facing JSON stable. Demonstrate the interface works in a unit test without importing Babel or VS Code at runtime.
+- [x] Keep candidate, fact and outcome contracts language- and provider-neutral: language ID and policy/schema identity are local metadata, and no Copilot or Babel runtime type enters the shared contract.
 
 ## U03 — Centralize privacy decisions and the serialized budget
 
@@ -87,10 +87,10 @@ In `src/context/`, introduce the RFC’s candidate, typed fact and outcome contr
 
 Build a pure finalizer next to `src/security/privacyGuard.ts`. Consume typed facts and a policy snapshot. Return a filtered payload, review requirement or refusal.
 
-- [ ] Check raw target, candidate facts and final serialization. Never grant framework import authority to arbitrary text. Preserve existing protected paths, exclusions and opt-outs.
-- [ ] Test 300, 2,000 and 8,000 unit budgets including quotes, escaped newlines, surrogate pairs and five long facts. Remove optional evidence deterministically. Refuse oversized required targets.
-- [ ] Test secret-like examples, comments, heredocs, malformed tokens, fake paths and malicious provider prose. Ensure denials never reach model, cache, logs or fallback.
-- [ ] Keep finalization language- and provider-independent. Apply conservative masking to unfamiliar syntax such as triple quotes, raw strings, heredocs and HTML, SQL or CSS comments, and require review rather than guessing when a safe boundary cannot be established.
+- [x] Check raw target, candidate facts and final serialization. Never grant framework import authority to arbitrary text. Preserve existing protected paths, exclusions and opt-outs.
+- [x] Test 300, 2,000 and 8,000 unit budgets including quotes, escaped newlines, surrogate pairs and five long facts. Remove optional evidence deterministically. Refuse oversized required targets.
+- [x] Test secret-like examples, comments, heredocs, malformed tokens, fake paths and malicious provider prose. Ensure denials never reach model, cache, logs or fallback.
+- [x] Keep finalization language- and provider-independent. Apply conservative masking to unfamiliar syntax such as triple quotes, raw strings, heredocs and HTML, SQL or CSS comments, and require review rather than guessing when a safe boundary cannot be established.
 
 ## U04 — Isolate Babel while preserving JS and TS accuracy
 
@@ -108,10 +108,10 @@ Wrap `src/context/worker.ts`, `extract.ts` and `meaning.ts` in a lazy JS-family 
 
 Add an isolated generic extractor and table-driven tests. Provide a small document-reader interface to test range access without an editor.
 
-- [ ] Prefer explicit ranges, editor words, then bounded Unicode scanning. Cover punctuation-only selections, emoji, CRLF, indentation, long lines, empty cursor targets and custom IDs.
-- [ ] Read only the RFC guard window. Have a fake reader fail on whole-document reads. Show adjacent text never enters the outgoing selection.
-- [ ] Classify uncertain boundaries as requiring review. Test incomplete syntax without pretending a parse succeeded. No model calls or VS Code registrations in this module.
-- [ ] Cover Python, C, C++, Java, Rust, Go, SQL, HTML, CSS and an unknown/custom ID with comment, string, heredoc/raw/triple-quote and operator fixtures, without dedicated parsers or installed language servers.
+- [x] Prefer explicit ranges, editor words, then bounded Unicode scanning. Cover punctuation-only selections, emoji, CRLF, indentation, long lines, empty cursor targets and custom IDs.
+- [x] Read only the RFC guard window. Have a fake reader fail on whole-document reads. Show adjacent text never enters the outgoing selection.
+- [x] Classify uncertain boundaries as requiring review. Test incomplete syntax without pretending a parse succeeded. No model calls or VS Code registrations in this module.
+- [x] Cover Python, C, C++, Java, Rust, Go, SQL, HTML, CSS and an unknown/custom ID with comment, string, heredoc/raw/triple-quote and operator fixtures, without dedicated parsers or installed language servers.
 
 ## U06 — Remove JavaScript defaults from neutral rendering
 
@@ -119,10 +119,10 @@ Add an isolated generic extractor and table-driven tests. Provide a small docume
 
 Use synthetic CodeContext fixtures in `src/test/presentation.test.ts` and `src/test/panel.test.ts`. Limit the change to shared rendering and display helpers.
 
-- [ ] Verify a Python example, Rust expression and unknown language display appropriate labels. Unknown IDs use plain code blocks. Preserve JS, JSX, TS and TSX labels and examples.
-- [ ] Escape malicious language IDs, backticks and HTML. Skip JS token coloring for other languages. Retain untrusted Markdown, panel CSP and original line numbers.
+- [x] Verify a Python example, Rust expression and unknown language display appropriate labels. Unknown IDs use plain code blocks. Preserve JS, JSX, TS and TSX labels and examples.
+- [x] Escape malicious language IDs, backticks and HTML. Skip JS token coloring for other languages. Retain untrusted Markdown, panel CSP and original line numbers.
 - [ ] Verify Overview, Guided and Detailed stay keyboard accessible without extra model calls. Do not widen selectors in this PR.
-- [ ] Use language-neutral example labels and fences; never emit JavaScript-style `// Input` or `// Before` markers for other languages. Render HTML and other non-JS examples safely as code without interpreting tags or backticks.
+- [x] Use language-neutral example labels and fences; never emit JavaScript-style `// Input` or `// Before` markers for other languages. Render HTML and other non-JS examples safely as code without interpreting tags or backticks.
 
 ## U07 — Review uncertain selections locally before sending
 

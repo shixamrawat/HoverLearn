@@ -29,3 +29,17 @@ const patterns = [
 export function sensitive(value: string): boolean {
   return patterns.some((pattern) => pattern.test(value));
 }
+
+export function excludedPath(path: string, rules: string[]) {
+  const normalize = (value: string) =>
+    '/' +
+    value
+      .replaceAll('\\', '/')
+      .toLowerCase()
+      .split('/')
+      .filter((part) => part && part !== '.')
+      .join('/') +
+    '/';
+  const actual = normalize(path);
+  return rules.some((rule) => actual.includes(normalize(rule.trim())));
+}

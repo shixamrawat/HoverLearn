@@ -8,11 +8,11 @@ Use Conventional Commits and follow [the project instructions](AGENTS.md). Inclu
 
 ## Starter tasks
 
-See the [universal contribution map](docs/rfcs/0001-issues.md#issue-ownership-at-a-glance) for current ownership, priority, difficulty, dependencies and readiness. Issues #9 (U01) and #5 already have active contributors; coordinate on those issues before starting related work. See also the [preview contribution tasks](docs/community-issues.md) for steps and acceptance criteria.
+See the [universal contribution map](docs/rfcs/0001-issues.md#issue-ownership-at-a-glance) for current ownership, priority, difficulty, dependencies and readiness. Coordinate with the active contributor on #9 (U01) before starting related work. The #5 regression has merged. See also the [preview contribution tasks](docs/community-issues.md) for steps and acceptance criteria.
 
 For a first pull request, fork the repository, clone your fork and create a topic branch from main. Open the root folder in VS Code. Read the [request path](ARCHITECTURE.md) before editing. Run the checks above and include a short reproduction with your results. For package changes also run `npm run package` and `npm run test:vsix`.
 
-- **Good first issue · Language rendering (U06 / #14)** — Make labels, fences and example rendering language-neutral in shared presentation helpers without widening selectors.
+- **Language rendering review (U06 / #14)** — Try the synthetic rendering fixtures in [PR #30](https://github.com/shixamrawat/HoverLearn/pull/30) on your platform and report any differences in labels or code fences.
 - **Good first issue · Model preference** — Add a troubleshooting example for a stale preferred model ID. Show how to clear the setting and reconnect using synthetic names.
 - **Good first issue · Keyboard navigation** — Document a keyboard-only walkthrough in RELEASE-CHECKS.md. Include focus order, retry and high-contrast checks with synthetic data.
 
