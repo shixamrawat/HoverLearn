@@ -1,3 +1,5 @@
+import type { ContextHints } from './meaningTypes';
+
 export interface Target {
   start: number;
   end: number;
@@ -7,14 +9,11 @@ export interface Target {
   includeStringLiterals: boolean;
   maxContextSize: number;
 }
-export interface CodeContext {
+export interface CodeContext extends ContextHints {
   language: string;
   symbol: string;
   mode?: 'explicit' | 'walkthrough';
   role: string;
-  meaning?: ReturnType<typeof import('./meaning').meaningFor>;
-  trimEnabled?: boolean;
-  mapDoubles?: true;
   enclosing: string[];
   evidence: string[];
   snippet: string;

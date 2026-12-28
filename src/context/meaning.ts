@@ -1,4 +1,5 @@
 import type { Node } from '@babel/types';
+import type { Meaning } from './meaningTypes';
 
 // Local only. Never serialize AST nodes or values from the binding index.
 export interface Origin {
@@ -42,7 +43,7 @@ export function meaningFor(
   path: Node[],
   lookup: (name: string, at: Node) => Origin | undefined,
   prototypes: ReadonlySet<string>,
-) {
+): Meaning | undefined {
   // Follow only short, recognized receiver chains. Stop on cycles and unknown factories.
   function origin(node: Node, depth = 0): string | undefined {
     if (depth > 10) return;

@@ -7,7 +7,9 @@ import { promptFor } from '../ai/prompt';
 import { allowedFile } from '../security/privacyGuard';
 import { RequestManager } from '../performance/requestManager';
 import { RestrictedTarget, type Diagnostics } from '../diagnostics';
-import { ContextExtractor } from '../context/contextExtractor';
+import { ContextFailure } from '../context/context';
+import { documentSource } from '../context/contextExtractor';
+import { extractionMetadata, WorkerAdapter } from '../context/workerAdapter';
 
 export function excludedPath(path: string, rules: string[]) {
   const normalize = (value: string) =>
@@ -24,7 +26,7 @@ export function excludedPath(path: string, rules: string[]) {
 }
 
 export class ExplanationService {
-  private readonly extractor = new ContextExtractor();
+  private readonly extractor = new WorkerAdapter();
   private readonly requests: RequestManager;
   private readonly change: vscode.Disposable;
   private epoch = 0;
@@ -113,21 +115,31 @@ export class ExplanationService {
       this.provider.current()?.id !== model.id;
     try {
       const extracting = performance.now();
-      const context = await this.extractor.extract(
-        doc,
-        {
+      const result = await this.extractor.extract({
+        source: documentSource(doc),
+        target: {
           start: doc.offsetAt(range.start),
           end: doc.offsetAt(range.end),
-          selection,
-          includeComments: options.includeComments,
-          includeKeywords: options.includeKeywords,
-          includeStringLiterals: options.includeStringLiterals,
-          maxContextSize: options.maxContextSize,
         },
-        source.token,
-      );
+        selection,
+        includeComments: options.includeComments,
+        includeKeywords: options.includeKeywords,
+        includeStringLiterals: options.includeStringLiterals,
+        maxContextSize: options.maxContextSize,
+        metadata: extractionMetadata(doc.languageId),
+        cancellation: source.token,
+      });
       const contextMs = performance.now() - extracting;
-      if (!context || stale()) return;
+      if (result.state !== 'ok') {
+        if (selection && !stale()) {
+          if (result.problem) throw new ContextFailure(result.problem);
+          if (result.state === 'unavailable' && result.reason === 'timeout')
+            throw new ContextFailure('worker');
+        }
+        return;
+      }
+      if (stale()) return;
+      const context = result.value.context;
       const prompt = promptFor(context, options.detailLevel);
       // Parse during the intentional dwell time. Cached answers skip it entirely.
       const wait = selection ? 0 : Math.max(0, options.hoverDelay - (performance.now() - started));
