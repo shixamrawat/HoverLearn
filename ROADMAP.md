@@ -21,20 +21,28 @@ Preserve all existing JavaScript and TypeScript behavior, keep multiple AI provi
 | P2       | U09–U12 | Add bounded editor evidence with safe fallback when providers are missing or slow.                                      |
 | P3       | U13–U14 | Evaluate Tree-sitter and opt-in cross-file context separately. Research does not authorize runtime changes.             |
 
+### Implementation status on 2026-12-28
+
+The [typed extraction contract (U02)](https://github.com/shixamrawat/HoverLearn/pull/26) landed on main at `dd23506`. All 245 automated tests passed on macOS with VS Code 1.151.1. The 1.3.0 release has not changed.
+
+- **Under review** — [U03 privacy and serialized size](https://github.com/shixamrawat/HoverLearn/pull/28), [U05 bounded range extraction](https://github.com/shixamrawat/HoverLearn/pull/29) and [U06 neutral rendering](https://github.com/shixamrawat/HoverLearn/pull/30). These changes leave activation and automatic transmission unchanged.
+- **Next gates** — U04 needs the contributor’s [U01 regression comparisons](https://github.com/shixamrawat/HoverLearn/issues/9). U07 needs both U03 and U05 on main. U08 follows U01–U07 and must verify disclosure, cancellation, language-aware prompts and installed behavior before widening selection access.
+- **Optional evidence** — U09 can be developed independently after U02. U10 and U11 need U09. U12 needs U08, U10 and U11. Keep lookups opt-in during evaluation and measure latency before enabling any hover enrichment.
+
 ### Ownership
 
 - **Maintainer-led foundational work:** U02, U03, U04, U07, U08, U09 and U12. These define shared contracts, privacy and budget decisions, Babel isolation, consent and review behavior, provider isolation, and cache/request integration. The maintainer owns readiness labels and merges.
 - **Community-delegable with maintainer review:** U05, U06, U10, U11, U13, U14, and verification/documentation issues #1–#4 and provider consent design #7.
-- **Claimed work:** U01 (#9) is claimed by `@aayush-rajgupta`, and #5 is claimed by `@rahulagnihotri51`. Do not duplicate or substantially rewrite their work without coordination.
+- **Claimed work:** U01 (#9) is claimed by `@aayush-rajgupta`, and [#5](https://github.com/shixamrawat/HoverLearn/pull/25) by `@rahulagnihotri51` has merged. Coordinate on #9 before starting related work.
 
 See the [issue ownership map](docs/rfcs/0001-issues.md#issue-ownership-at-a-glance) for priority, difficulty, dependencies, readiness and suitability for new contributors.
 
 ## How to join
 
-Choose an unclaimed `status: ready` issue, check for an assignee, ownership label or linked pull request, and comment with your proposed scope. Do not duplicate claimed work on #9 (U01) or #5. The `level` label describes experience. Priority describes sequencing. A ready research task can run while a higher-priority implementation depends on another change.
+Choose an unclaimed `status: ready` issue, check for an assignee, ownership label or linked pull request, and comment with your proposed scope. Do not duplicate claimed work on #9 (U01). The `level` label describes experience. Priority describes sequencing. A ready research task can run while a higher-priority implementation depends on another change.
 
-- **Beginner** — U06 checks language labels and rendering with synthetic examples. Verification and documentation issues #1–#4 are also good entry points. U01 is currently claimed.
-- **Intermediate** — U05, U10 and U11 cover bounded extraction and editor evidence once their interfaces land.
+- **Beginner** — Verification and documentation issues #1–#4 are good entry points. U01 is currently claimed.
+- **Intermediate** — U10 and U11 cover editor evidence once U09 lands.
 - **Advanced** — U02 defines shared contracts. U03, U04, U07–U09 and U12 involve privacy, parser isolation or integration and are maintainer-led. U13 and U14 are independent research proposals.
 
 Maintainers should review the linked blockers after each merge. When every prerequisite is available on main, replace `status: blocked` with `status: ready`. If a prerequisite closes without a merge, confirm its replacement before changing status.
