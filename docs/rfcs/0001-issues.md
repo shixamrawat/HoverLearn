@@ -18,11 +18,11 @@ GitHub uses the labels `owner: maintainer` and `owner: community` together with 
 | --------- | ---------------------------------------------------------- | -------- | ------------ | ------------- | ----------------------------------------- | --------------------------------------------------- |
 | U01       | [#9](https://github.com/shixamrawat/HoverLearn/issues/9)   | P0       | beginner     | —             | Community (claimed by `@aayush-rajgupta`) | Claimed; coordinate before starting                 |
 | U02       | [#10](https://github.com/shixamrawat/HoverLearn/issues/10) | P0       | advanced     | —             | Maintainer                                | Merged in #26                                       |
-| U03       | [#11](https://github.com/shixamrawat/HoverLearn/issues/11) | P0       | advanced     | U02           | Maintainer                                | Under review in #28                                 |
+| U03       | [#11](https://github.com/shixamrawat/HoverLearn/issues/11) | P0       | advanced     | U02           | Maintainer                                | Merged in #28                                       |
 | U04       | [#12](https://github.com/shixamrawat/HoverLearn/issues/12) | P1       | advanced     | U01, U02      | Maintainer                                | Blocked; Babel isolation and JS/TS parity           |
-| U05       | [#13](https://github.com/shixamrawat/HoverLearn/issues/13) | P1       | intermediate | U02           | Community, maintainer review              | Under review in #29                                 |
-| U06       | [#14](https://github.com/shixamrawat/HoverLearn/issues/14) | P1       | beginner     | —             | Community, maintainer review              | Under review in #30                                 |
-| U07       | [#15](https://github.com/shixamrawat/HoverLearn/issues/15) | P1       | advanced     | U03, U05      | Maintainer                                | Blocked; reviewed selection flow                    |
+| U05       | [#13](https://github.com/shixamrawat/HoverLearn/issues/13) | P1       | intermediate | U02           | Community, maintainer review              | Merged in #29                                       |
+| U06       | [#14](https://github.com/shixamrawat/HoverLearn/issues/14) | P1       | beginner     | —             | Community, maintainer review              | Merged in #30                                       |
+| U07       | [#15](https://github.com/shixamrawat/HoverLearn/issues/15) | P1       | advanced     | U03, U05      | Maintainer                                | Ready after #28 and #29                             |
 | U08       | [#16](https://github.com/shixamrawat/HoverLearn/issues/16) | P1       | advanced     | U01–U07       | Maintainer                                | Blocked; universal selection integration            |
 | U09       | [#17](https://github.com/shixamrawat/HoverLearn/issues/17) | P2       | advanced     | U02           | Maintainer                                | Ready after #26                                     |
 | U10       | [#18](https://github.com/shixamrawat/HoverLearn/issues/18) | P2       | intermediate | U09           | Community, maintainer review              | Blocked; same-document symbols and definitions      |
@@ -87,10 +87,10 @@ In `src/context/`, introduce the RFC’s candidate, typed fact and outcome contr
 
 Build a pure finalizer next to `src/security/privacyGuard.ts`. Consume typed facts and a policy snapshot. Return a filtered payload, review requirement or refusal.
 
-- [ ] Check raw target, candidate facts and final serialization. Never grant framework import authority to arbitrary text. Preserve existing protected paths, exclusions and opt-outs.
-- [ ] Test 300, 2,000 and 8,000 unit budgets including quotes, escaped newlines, surrogate pairs and five long facts. Remove optional evidence deterministically. Refuse oversized required targets.
-- [ ] Test secret-like examples, comments, heredocs, malformed tokens, fake paths and malicious provider prose. Ensure denials never reach model, cache, logs or fallback.
-- [ ] Keep finalization language- and provider-independent. Apply conservative masking to unfamiliar syntax such as triple quotes, raw strings, heredocs and HTML, SQL or CSS comments, and require review rather than guessing when a safe boundary cannot be established.
+- [x] Check raw target, candidate facts and final serialization. Never grant framework import authority to arbitrary text. Preserve existing protected paths, exclusions and opt-outs.
+- [x] Test 300, 2,000 and 8,000 unit budgets including quotes, escaped newlines, surrogate pairs and five long facts. Remove optional evidence deterministically. Refuse oversized required targets.
+- [x] Test secret-like examples, comments, heredocs, malformed tokens, fake paths and malicious provider prose. Ensure denials never reach model, cache, logs or fallback.
+- [x] Keep finalization language- and provider-independent. Apply conservative masking to unfamiliar syntax such as triple quotes, raw strings, heredocs and HTML, SQL or CSS comments, and require review rather than guessing when a safe boundary cannot be established.
 
 ## U04 — Isolate Babel while preserving JS and TS accuracy
 
@@ -108,10 +108,10 @@ Wrap `src/context/worker.ts`, `extract.ts` and `meaning.ts` in a lazy JS-family 
 
 Add an isolated generic extractor and table-driven tests. Provide a small document-reader interface to test range access without an editor.
 
-- [ ] Prefer explicit ranges, editor words, then bounded Unicode scanning. Cover punctuation-only selections, emoji, CRLF, indentation, long lines, empty cursor targets and custom IDs.
-- [ ] Read only the RFC guard window. Have a fake reader fail on whole-document reads. Show adjacent text never enters the outgoing selection.
-- [ ] Classify uncertain boundaries as requiring review. Test incomplete syntax without pretending a parse succeeded. No model calls or VS Code registrations in this module.
-- [ ] Cover Python, C, C++, Java, Rust, Go, SQL, HTML, CSS and an unknown/custom ID with comment, string, heredoc/raw/triple-quote and operator fixtures, without dedicated parsers or installed language servers.
+- [x] Prefer explicit ranges, editor words, then bounded Unicode scanning. Cover punctuation-only selections, emoji, CRLF, indentation, long lines, empty cursor targets and custom IDs.
+- [x] Read only the RFC guard window. Have a fake reader fail on whole-document reads. Show adjacent text never enters the outgoing selection.
+- [x] Classify uncertain boundaries as requiring review. Test incomplete syntax without pretending a parse succeeded. No model calls or VS Code registrations in this module.
+- [x] Cover Python, C, C++, Java, Rust, Go, SQL, HTML, CSS and an unknown/custom ID with comment, string, heredoc/raw/triple-quote and operator fixtures, without dedicated parsers or installed language servers.
 
 ## U06 — Remove JavaScript defaults from neutral rendering
 
@@ -119,10 +119,10 @@ Add an isolated generic extractor and table-driven tests. Provide a small docume
 
 Use synthetic CodeContext fixtures in `src/test/presentation.test.ts` and `src/test/panel.test.ts`. Limit the change to shared rendering and display helpers.
 
-- [ ] Verify a Python example, Rust expression and unknown language display appropriate labels. Unknown IDs use plain code blocks. Preserve JS, JSX, TS and TSX labels and examples.
-- [ ] Escape malicious language IDs, backticks and HTML. Skip JS token coloring for other languages. Retain untrusted Markdown, panel CSP and original line numbers.
+- [x] Verify a Python example, Rust expression and unknown language display appropriate labels. Unknown IDs use plain code blocks. Preserve JS, JSX, TS and TSX labels and examples.
+- [x] Escape malicious language IDs, backticks and HTML. Skip JS token coloring for other languages. Retain untrusted Markdown, panel CSP and original line numbers.
 - [ ] Verify Overview, Guided and Detailed stay keyboard accessible without extra model calls. Do not widen selectors in this PR.
-- [ ] Use language-neutral example labels and fences; never emit JavaScript-style `// Input` or `// Before` markers for other languages. Render HTML and other non-JS examples safely as code without interpreting tags or backticks.
+- [x] Use language-neutral example labels and fences; never emit JavaScript-style `// Input` or `// Before` markers for other languages. Render HTML and other non-JS examples safely as code without interpreting tags or backticks.
 
 ## U07 — Review uncertain selections locally before sending
 

@@ -25,8 +25,8 @@ Preserve all existing JavaScript and TypeScript behavior, keep multiple AI provi
 
 The [typed extraction contract (U02)](https://github.com/shixamrawat/HoverLearn/pull/26) landed on main at `dd23506`. All 245 automated tests passed on macOS with VS Code 1.151.1. The 1.3.0 release has not changed.
 
-- **Under review** — [U03 privacy and serialized size](https://github.com/shixamrawat/HoverLearn/pull/28), [U05 bounded range extraction](https://github.com/shixamrawat/HoverLearn/pull/29) and [U06 neutral rendering](https://github.com/shixamrawat/HoverLearn/pull/30). These changes leave activation and automatic transmission unchanged.
-- **Next gates** — U04 needs the contributor’s [U01 regression comparisons](https://github.com/shixamrawat/HoverLearn/issues/9). U07 needs both U03 and U05 on main. U08 follows U01–U07 and must verify disclosure, cancellation, language-aware prompts and installed behavior before widening selection access.
+- **Merged into main** — [U03 privacy and serialized size](https://github.com/shixamrawat/HoverLearn/pull/28), [U05 bounded range extraction](https://github.com/shixamrawat/HoverLearn/pull/29) and [U06 neutral rendering](https://github.com/shixamrawat/HoverLearn/pull/30). These changes leave activation and automatic transmission unchanged.
+- **Next gates** — U04 needs the contributor’s [U01 regression comparisons](https://github.com/shixamrawat/HoverLearn/issues/9). U07 can now use the bounded reader and privacy finalizer for local review. U08 follows U01–U07 and must verify disclosure, cancellation, language-aware prompts and installed behavior before widening selection access.
 - **Optional evidence** — U09 can be developed independently after U02. U10 and U11 need U09. U12 needs U08, U10 and U11. Keep lookups opt-in during evaluation and measure latency before enabling any hover enrichment.
 
 ### Ownership
