@@ -1,3 +1,4 @@
+import { presentation } from '../context/language';
 import * as vscode from 'vscode';
 import type { CodeContext } from '../context/context';
 import type { Explanation } from '../ai/response';
@@ -5,12 +6,13 @@ import type { Explanation } from '../ai/response';
 export const formatterVersion = 'structured-v4';
 const titles: Record<string, string> = { mongoose: 'Mongoose', express: 'Express', react: 'React' };
 function heading(source: CodeContext, answer: Explanation) {
-  const language = source.language.startsWith('typescript') ? 'TypeScript' : 'JavaScript';
+  const { label, js } = presentation(source.language);
+  const language = js ? label.replace(' React', '') : label;
   let library = Object.hasOwn(titles, answer.library)
     ? titles[answer.library]
     : answer.library || language;
   let role = answer.context || source.role;
-  if (source.meaning) {
+  if (js && source.meaning) {
     library = language;
     role = source.role;
     switch (source.meaning) {
@@ -39,10 +41,14 @@ function heading(source: CodeContext, answer: Explanation) {
         break;
     }
   }
-  const known = source.trimEnabled !== undefined;
+  if (!js) library = language;
+  const known = js && source.trimEnabled !== undefined;
   return {
     symbol:
-      source.role === 'selected code' ? 'Selection' : source.symbol + (known ? ': boolean' : ''),
+      source.role === 'selected code' ||
+      !/^[\p{ID_Start}_$][\p{ID_Continue}$]{0,179}$/u.test(source.symbol)
+        ? 'Selection'
+        : source.symbol + (known ? ': boolean' : ''),
     context: library + ' · ' + role.charAt(0).toUpperCase() + role.slice(1),
   };
 }
@@ -68,12 +74,10 @@ export function formatExplanation(source: CodeContext, answer: Explanation, prov
   prose(md, answer.explanation);
   if (answer.example) {
     md.appendMarkdown('\n\n**Example**\n');
-    md.appendCodeblock(
-      answer.example,
-      ['javascript', 'typescript', 'javascriptreact', 'typescriptreact'].includes(source.language)
-        ? source.language
-        : 'javascript',
-    );
+    const fence = presentation(source.language).fence;
+    const ticks = answer.example.match(/`+/g) ?? [];
+    const delimiter = '`'.repeat(Math.max(3, ...ticks.map((run) => run.length + 1)));
+    md.appendMarkdown('\n' + delimiter + fence + '\n' + answer.example + '\n' + delimiter + '\n');
   }
   md.appendMarkdown((answer.example ? '\n' : '\n\n') + '*HoverLearn · ');
   md.appendText(provider);

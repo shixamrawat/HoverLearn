@@ -1,3 +1,4 @@
+import { presentation } from '../context/language';
 import { randomBytes } from 'node:crypto';
 import type { Explanation } from '../ai/response';
 
@@ -277,10 +278,12 @@ export function renderPanel(
 ) {
   const nonce = randomBytes(18).toString('base64');
   const lines = code.replace(/\r?\n$/, '').split(/\r?\n/);
+  const { js, label: languageLabel } = presentation(language);
+  const renderLine = js ? highlight : escape;
   const selected = lines
     .map(
       (line, i) =>
-        '<span class="line" aria-hidden="true">' + (start + i) + '</span>' + highlight(line),
+        '<span class="line" aria-hidden="true">' + (start + i) + '</span>' + renderLine(line),
     )
     .join('\n');
   const label =
@@ -303,13 +306,13 @@ export function renderPanel(
     ? section(
         'Example',
         '<div class="row"><small>' +
-          (answer.example.includes(' → ') || answer.example.startsWith('// Input')
+          (answer.example.includes(' → ') || /^(?:\/\/ )?Input\n/.test(answer.example)
             ? 'Input → Output'
-            : answer.example.startsWith('// Before')
+            : /^(?:\/\/ )?Before\n/.test(answer.example)
               ? 'Before → After'
               : 'Code') +
           '</small><button data-action="copyExample">Copy example</button></div><pre tabindex="0" aria-label="Example">' +
-          answer.example.split('\n').map(highlight).join('\n') +
+          answer.example.split('\n').map(renderLine).join('\n') +
           '</pre>',
       )
     : '';
@@ -321,7 +324,7 @@ export function renderPanel(
  <button data-action="copyAnswer">Copy answer</button><button id="retry" title="Request a fresh answer from Copilot" data-action="retry">Retry</button></nav></header>
  <nav class="tools" aria-label="AI settings"><button data-action="selectModel">Copilot model · ${escape(model || 'Choose')}</button></nav>
  <div role="status"  aria-live="polite"></div><p class="overview">${prose(answer.explanation)}</p>
- ${section('Selected code', '<div class="row"><small>' + escape(language.replace('typescript', 'TypeScript').replace('javascript', 'JavaScript').replace('react', ' React')) + ' · ' + label + '</small><button data-action="copyCode">Copy code</button></div><pre tabindex="0" aria-label="Selected code, ' + label + '">' + selected + '</pre>')}
+ ${section('Selected code', '<div class="row"><small>' + escape(languageLabel) + ' · ' + label + '</small><button data-action="copyCode">Copy code</button></div><pre tabindex="0" aria-label="Selected code, ' + label + '">' + selected + '</pre>')}
  ${section('Execution flow', flow)}
  ${parts.syntax && section('Syntax and concepts', '<p>' + prose(parts.syntax) + '</p>', 2)}
  ${example}

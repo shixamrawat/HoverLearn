@@ -1,3 +1,4 @@
+import { presentation } from '../context/language';
 import { sensitive } from '../security/privacyGuard';
 import type { CodeContext } from '../context/context';
 import { ExplanationError } from './provider';
@@ -103,13 +104,14 @@ function exampleFor(value: unknown, source: CodeContext) {
       if (!before || !after || before === after) return '';
       pair = true;
       const io = value.kind === 'io';
+      const prefix = presentation(source.language).js ? '// ' : '';
       const inline = before + ' → ' + after;
       if (io && inline.length <= 54 && !inline.includes('\n')) example = inline;
       else
         example = [
-          io ? '// Input' : '// Before',
+          prefix + (io ? 'Input' : 'Before'),
           before,
-          io ? '// Output' : '// After',
+          prefix + (io ? 'Output' : 'After'),
           after,
         ].join('\n');
     }
