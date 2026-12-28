@@ -1,7 +1,7 @@
 {
   "name": "hoverlearn",
   "displayName": "HoverLearn",
-  "description": "Learn JavaScript and TypeScript with inline explanations and interactive walkthroughs powered by GitHub Copilot.",
+  "description": "Explain code in any language with inline explanations and interactive walkthroughs powered by GitHub Copilot.",
   "version": "1.3.0",
   "publisher": "shivamrawat",
   "author": "Shivam Rawat",
@@ -15,10 +15,7 @@
     "AI"
   ],
   "activationEvents": [
-    "onLanguage:javascript",
-    "onLanguage:typescript",
-    "onLanguage:javascriptreact",
-    "onLanguage:typescriptreact"
+    "onLanguage:*"
   ],
   "main": "./out/extension.js",
   "scripts": {
@@ -119,7 +116,7 @@
       "editor/context": [
         {
           "command": "hoverlearn.explainSelection",
-          "when": "editorLangId =~ /^(javascript|typescript)(react)?$/",
+          "when": "editorTextFocus",
           "group": "navigation@20"
         }
       ]
@@ -144,21 +141,11 @@
         "hoverlearn.languages": {
           "type": "array",
           "scope": "application",
-          "default": [
-            "javascript",
-            "typescript",
-            "javascriptreact",
-            "typescriptreact"
-          ],
-          "description": "Languages eligible for automatic and selected explanations.",
+          "default": [],
+          "description": "Languages eligible for automatic and selected explanations. Leave unset to allow all languages. Set to an empty array to disable both modes.",
           "items": {
             "type": "string",
-            "enum": [
-              "javascript",
-              "typescript",
-              "javascriptreact",
-              "typescriptreact"
-            ]
+            "minLength": 1
           },
           "uniqueItems": true
         },
@@ -264,7 +251,7 @@
         "command": "hoverlearn.explainSelection",
         "key": "ctrl+k shift+h",
         "mac": "ctrl+.",
-        "when": "editorTextFocus && editorLangId =~ /^(javascript|typescript)(react)?$/"
+        "when": "editorTextFocus"
       }
     ]
   },

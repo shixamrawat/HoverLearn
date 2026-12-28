@@ -445,15 +445,6 @@ const REFUSAL_SPECS: readonly RefusalSpec[] = [
 
   // Service / policy refusals (ExplanationService with simulated AIProvider)
   {
-    id: 'refuse-service-language',
-    layer: 'service',
-    language: 'python',
-    source: 'total = sum(values)',
-    target: 'sum',
-    selection: true,
-    checkBothModes: true,
-  },
-  {
     id: 'refuse-service-protected-file',
     layer: 'service',
     language: 'javascript',
@@ -803,4 +794,30 @@ suite('U01 baseline snapshots (JS/TS extraction and prompts)', () => {
       }
     });
   }
+
+  test('explicit empty languages list disables all languages', async () => {
+    const simulated = createSimulatedProvider(true);
+    const service = new ExplanationService(simulated.provider, {
+      ...configuration(),
+      enabled: true,
+      hoverDelay: 0,
+      languages: [],
+    });
+    const token = new vscode.CancellationTokenSource();
+    const doc = createSyntheticDocument({
+      language: 'python',
+      source: 'total = sum(values)',
+    });
+    const span = locateTarget(doc.getText(), 'sum');
+    const range = new vscode.Range(doc.positionAt(span.start), doc.positionAt(span.end));
+    try {
+      assert.equal(await service.explain(doc, range, false, token.token), undefined);
+      await assert.rejects(service.explain(doc, range, true, token.token), /language/);
+      assert.equal(simulated.getModelCalls(), 0);
+    } finally {
+      service.dispose();
+      simulated.provider.dispose();
+      token.dispose();
+    }
+  });
 });

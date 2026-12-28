@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Diagnostics, ResponseInfo } from '../diagnostics';
-import { configuration, languages } from '../configuration';
+import { configuration } from '../configuration';
 import { AIProvider, ExplanationError } from '../ai/provider';
 import { ExplanationService } from '../hover/explanationService';
 import { HoverProvider } from '../hover/hoverProvider';
@@ -107,7 +107,7 @@ suite('Native editor with simulated AI', () => {
         timing: (ms) => timings.push(ms),
       },
     );
-    registration = vscode.languages.registerHoverProvider(languages, hover);
+    registration = vscode.languages.registerHoverProvider('*', hover);
   });
   teardown(() => {
     registration.dispose();
@@ -355,7 +355,7 @@ suite('Native editor with simulated AI', () => {
         report: (e) => errors.push(e),
         timing: (ms) => timings.push(ms),
       });
-      registration = vscode.languages.registerHoverProvider(languages, hover);
+      registration = vscode.languages.registerHoverProvider('*', hover);
       const doc = await open(
         Array.from({ length: 6 }, (_, i) => 'const value' + i + ' = input' + i + '.trim();').join(
           '\n',
