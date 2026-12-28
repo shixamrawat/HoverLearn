@@ -1,5 +1,6 @@
 import * as assert from 'node:assert/strict';
 import type { Worker } from 'node:worker_threads';
+import type { CancellationToken, TextDocument } from 'vscode';
 import type { CodeContext, ContextProblem } from '../context/context';
 import {
   ContextExtractor,
@@ -248,6 +249,44 @@ suite('Worker extraction adapter', () => {
       reason: 'worker',
       problem: 'worker',
     });
+  });
+
+  test('a delivered problem stays silent when cancellation wins the race', async () => {
+    const fake = new FakeWorker();
+    const extractor = new ContextExtractor({
+      createWorker: () => fake as unknown as Worker,
+    });
+    const controller = cancellable();
+    const doc = {
+      version: 1,
+      languageId: 'javascript',
+      lineCount: 1,
+      lineAt: () => ({ range: {} }),
+      offsetAt: () => sourceText.length,
+      getText: () => sourceText,
+    } as unknown as TextDocument;
+    try {
+      const job = extractor.extract(
+        doc,
+        {
+          start: 0,
+          end: sourceText.length,
+          selection: true,
+          includeComments: false,
+          includeKeywords: true,
+          includeStringLiterals: false,
+          maxContextSize: 2000,
+        },
+        controller.signal as unknown as CancellationToken,
+      );
+      // The worker answers first, then the token is cancelled before the
+      // awaiting continuation resumes. The baseline resolved undefined here.
+      fake.emit('message', { id: 1, problem: 'limit' });
+      controller.cancel();
+      assert.equal(await job, undefined);
+    } finally {
+      extractor.dispose();
+    }
   });
 
   test('a pre-cancelled request never starts the worker', async () => {

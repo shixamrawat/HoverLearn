@@ -79,6 +79,7 @@ export class ContextExtractor {
     if (result.context) return result.context;
     if (
       target.selection &&
+      !token.isCancellationRequested &&
       result.failure &&
       result.failure !== 'cancelled' &&
       result.failure !== 'empty'
