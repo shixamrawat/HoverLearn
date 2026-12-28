@@ -1,3 +1,5 @@
+import { EvidenceRunner } from '../context/evidenceRunner';
+import { localBindings } from '../context/localBindings';
 import * as assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as vscode from 'vscode';
@@ -374,6 +376,26 @@ suite('Definition boundary', () => {
       assert.ok(
         hits.some((h) => ('uri' in h ? h.uri : h.targetUri).toString() === target.toString()),
       );
+      const cancellation = new vscode.CancellationTokenSource();
+      try {
+        const facts = await localBindings(
+          new EvidenceRunner(async (command) =>
+            command === 'vscode.executeDefinitionProvider' ? hits : [],
+          ),
+          {
+            document: doc,
+            range: doc.getWordRangeAtPosition(doc.positionAt(14))!,
+            intent: 'identifier',
+            mode: 'explicit',
+            dwellMs: 60,
+            token: cancellation.token,
+            eligible: () => true,
+          },
+        );
+        assert.deepEqual(facts, []);
+      } finally {
+        cancellation.dispose();
+      }
       const before = count;
       const prompt = promptFor(extract(doc.getText(), 'lookup', { selection: true })!, 'concise');
       assert.doesNotMatch(prompt, /private-definition/);
