@@ -315,7 +315,7 @@ suite('Interactive explanations', () => {
     assert.ok(matches.some((entry) => entry.includes('"hoverlearn.explainSelection"')));
     for (const entry of matches) {
       if (entry.includes('"hoverlearn.explainSelection"')) {
-        assert.match(entry, /editorLangId =~ .*javascript.*typescript/);
+        assert.match(entry, /editorTextFocus/);
         continue;
       }
       // VS Code also lists the non-Mac Markdown editor shortcut on macOS.

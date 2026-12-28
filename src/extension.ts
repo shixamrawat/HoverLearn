@@ -2,7 +2,7 @@ import { registerWalkthroughs } from './hover/walkthrough';
 import * as vscode from 'vscode';
 import { CopilotProvider, copilotAccess } from './ai/copilot';
 
-import { configuration, languages } from './configuration';
+import { configuration } from './configuration';
 import { registerCommands } from './commands';
 import { Diagnostics } from './diagnostics';
 import { ExplanationService } from './hover/explanationService';
@@ -11,7 +11,7 @@ import { HoverProvider } from './hover/hoverProvider';
 export function activate(context: vscode.ExtensionContext) {
   const provider = new CopilotProvider(copilotAccess(context));
   const log = new Diagnostics(context.extension);
-  const status = vscode.languages.createLanguageStatusItem('hoverlearn.state', languages);
+  const status = vscode.languages.createLanguageStatusItem('hoverlearn.state', '*');
   status.name = 'HoverLearn';
   let active: vscode.Disposable | undefined;
   let hover: HoverProvider;
@@ -34,7 +34,7 @@ export function activate(context: vscode.ExtensionContext) {
     hover = new HoverProvider(service, log);
     active = vscode.Disposable.from(
       hover,
-      vscode.languages.registerHoverProvider(options.languages, hover),
+      vscode.languages.registerHoverProvider(options.languages ?? '*', hover),
     );
     refreshStatus();
   }

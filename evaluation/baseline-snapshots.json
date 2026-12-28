@@ -1228,19 +1228,6 @@
       },
       "modelCalls": 0
     },
-    "refuse-service-language": {
-      "layer": "service",
-      "language": "python",
-      "selection": true,
-      "reportedProblem": null,
-      "hoverReturnsUndefined": true,
-      "selectionError": {
-        "errorType": "RestrictedTarget",
-        "problem": null,
-        "message": "Choose JavaScript, JSX, TypeScript or TSX and check hoverlearn.languages."
-      },
-      "modelCalls": 0
-    },
     "refuse-service-protected-file": {
       "layer": "service",
       "language": "javascript",

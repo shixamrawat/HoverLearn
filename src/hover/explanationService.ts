@@ -60,7 +60,7 @@ export class ExplanationService {
       return;
     const blocked = !vscode.workspace.isTrusted
       ? 'trust'
-      : !options.languages.includes(doc.languageId)
+      : options.languages !== null && !options.languages.includes(doc.languageId)
         ? 'language'
         : !allowedFile(doc.uri.path, doc.uri.scheme)
           ? 'file'

@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
 import type { Detail } from './ai/prompt';
-export const languages = ['javascript', 'typescript', 'javascriptreact', 'typescriptreact'];
+// No fixed language list: unset means all eligible IDs, explicit [] disables both modes.
 export interface Options {
   walkthroughView: 'panel' | 'text';
   enabled: boolean;
   excludedPaths: string[];
-  languages: string[];
+  languages: string[] | null;
   detailLevel: Detail;
   hoverDelay: number;
   cacheSize: number;
@@ -32,14 +32,18 @@ export function configuration(): Options {
   }
   const detail = read<string>('detailLevel', 'concise');
   const excluded = read<string[]>('excludedPaths', []);
-  const ids = read('languages', languages);
+  // Absent (globalValue undefined) means all eligible IDs. Explicit [] disables both modes.
+  const languageSetting = settings.inspect<string[]>('languages');
+  const languageIds = languageSetting?.globalValue;
+  const languages: string[] | null =
+    languageIds === undefined ? null : Array.isArray(languageIds) ? languageIds : null;
   return {
     excludedPaths: Array.isArray(excluded)
       ? excluded.filter((v) => typeof v === 'string' && v.trim())
       : [],
     walkthroughView: read<string>('walkthroughView', 'panel') === 'text' ? 'text' : 'panel',
     enabled: read('enabled', false),
-    languages: Array.isArray(ids) ? languages.filter((id) => ids.includes(id)) : [],
+    languages,
     detailLevel: detail === 'balanced' || detail === 'detailed' ? detail : 'concise',
     hoverDelay: number('hoverDelay', 60, 0, 3000),
     cacheSize: number('cacheSize', 300, 0, 2000),
