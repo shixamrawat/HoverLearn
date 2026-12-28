@@ -1,0 +1,173 @@
+import * as assert from 'node:assert/strict';
+import * as vscode from 'vscode';
+import { configuration } from '../configuration';
+import { RequestManager } from '../performance/requestManager';
+import { reviewSelection, type ReviewUI } from '../hover/selectionReview';
+import { renderPanel } from '../hover/panelView';
+
+suite('Review before disclosure', () => {
+  let requests: RequestManager;
+  let cancellation: vscode.CancellationTokenSource;
+  let revision: number;
+  let modelId: string;
+  let calls: string[];
+  let reviews: string[];
+  setup(() => {
+    requests = new RequestManager(configuration());
+    cancellation = new vscode.CancellationTokenSource();
+    revision = 1;
+    modelId = 'initial';
+    calls = [];
+    reviews = [];
+  });
+  teardown(() => {
+    requests.dispose();
+    cancellation.dispose();
+  });
+  async function fixture(language = 'python', code = 'sum(xs)') {
+    const doc = await vscode.workspace.openTextDocument({
+      language,
+      content: 'neighbor\n' + code + '\nother',
+    });
+    const editor = await vscode.window.showTextDocument(doc, {
+      selection: new vscode.Range(
+        doc.lineAt(1).range.start,
+        doc.lineAt(doc.lineCount - 2).range.end,
+      ),
+    });
+    assert.equal(doc.languageId, language);
+    assert.equal(doc.getText(editor.selection).replaceAll('\r\n', '\n'), code);
+    const review: ReviewUI = async (destination, payload) => {
+      assert.equal(destination, 'Demo · Simulated');
+      reviews.push(payload);
+      return 'approve';
+    };
+    const model = {
+      id: modelId,
+      name: 'Simulated',
+      generate: async (prompt: string) => {
+        calls.push(prompt);
+        return JSON.stringify({
+          explanation: 'Calls a function.',
+          flow: 'Read the input. Call the function.',
+          example: {
+            kind: 'code',
+            code:
+              '```' +
+              language +
+              '\n' +
+              (language === 'html' ? '<b>demo</b>' : 'example(y)') +
+              '\n```',
+          },
+        });
+      },
+    };
+    return {
+      editor,
+      requests,
+      review,
+      token: cancellation.token,
+      provider: { id: 'demo', name: 'Demo', current: () => ({ ...model, id: modelId }) },
+      policy: () => ({ revision, maxContextSize: 2000, excludedPaths: [], includeKeywords: true }),
+    };
+  }
+  for (const [language, code] of Object.entries({
+    python: 'sum(xs)',
+    cpp: 'std::move(x)',
+    java: 'values.size()',
+    rust: 'items.iter()',
+    go: 'len(items)',
+    sql: 'SELECT value FROM rows',
+    html: '<p>item</p>',
+    css: 'p { color: red }',
+    c: 'sizeof(value)',
+    csharp: 'items.Count',
+    ruby: 'items.map',
+    php: 'count($items)',
+    shellscript: 'echo $value',
+    plaintext: 'λ |> f',
+  })) {
+    test(language + ' reviews exact data before cache lookup and retry', async () => {
+      const session = await fixture(language, code);
+      for (const refresh of [false, false, true]) {
+        const reply = await reviewSelection({ ...session, refresh });
+        assert.ok(reply && 'value' in reply);
+        assert.match(reply.value, /Calls a function/);
+        if (language === 'html') assert.ok(reply.value.includes('```html\n<b>demo</b>\n```'));
+      }
+      assert.equal(reviews.length, 3);
+      assert.equal(calls.length, 2);
+      assert.ok(calls.every((prompt) => prompt.endsWith('\n' + reviews[0])));
+      assert.equal(JSON.parse(reviews[0]!).language, language);
+      assert.equal(JSON.parse(reviews[0]!).snippet, code);
+      assert.doesNotMatch(calls[0]!, /neighbor|mongoose|javascript/i);
+    });
+  }
+  test('walkthrough keeps literals and adjacent text out of prompts and renders locally', async () => {
+    const session = await fixture('python', 'if ready:\n    show("fixtureLiteral", 22)');
+    const reply = await reviewSelection(session);
+    assert.ok(reply && 'sections' in reply);
+    assert.doesNotMatch(calls[0]!, /fixtureLiteral|22|neighbor/);
+    const panel = renderPanel(
+      'id',
+      'if ready:\n    show("fixtureLiteral", 22)',
+      2,
+      'python',
+      reply,
+      'Demo',
+    );
+    assert.match(panel, /Overview.*Guided.*Detailed/);
+    assert.equal(calls.length, 1);
+  });
+  test('sensitive targets never prompt, hover hints are local, no stale retry approval', async () => {
+    const blocked = await fixture('python', 'password = "fixture"');
+    assert.equal(await reviewSelection(blocked), undefined);
+    assert.equal(await reviewSelection(blocked, 'hover'), undefined);
+    const session = await fixture();
+    assert.ok(await reviewSelection(session, 'hover'));
+    assert.deepEqual(reviews, []);
+    for (const decision of ['cancel', 'reselect'] as const)
+      await reviewSelection({ ...session, refresh: true, review: async () => decision });
+    assert.deepEqual(calls, []);
+  });
+  for (const change of ['model', 'settings', 'cancel', 'edit', 'selection', 'close']) {
+    test('invalidates ' + change + ' during review', async () => {
+      const session = await fixture();
+      const { editor } = session;
+      const result = await reviewSelection({
+        ...session,
+        review: async () => {
+          if (change === 'model') modelId = 'replacement';
+          if (change === 'settings') revision++;
+          if (change === 'cancel') cancellation.cancel();
+          if (change === 'selection') editor.selection = new vscode.Selection(0, 0, 0, 1);
+          if (change === 'edit')
+            await editor.edit((edit) => edit.insert(new vscode.Position(0, 0), 'x'));
+          if (change === 'close')
+            await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+          return 'approve';
+        },
+      });
+      assert.equal(result, undefined);
+      assert.deepEqual(calls, []);
+    });
+  }
+  test('rechecks before a delayed dispatch without consuming quota or dropping a valid consumer', async () => {
+    const { provider, token } = await fixture();
+    const model = provider.current();
+    const queued = (key: string, rev: number) =>
+      requests.request('demo', model, key, token, 10, {
+        selectionText: 'x',
+        isCurrent: () => rev === revision,
+      });
+    const stale = queued('stale', 1);
+    const first = queued('shared', 1);
+    revision++;
+    await Promise.all([
+      assert.rejects(stale, vscode.CancellationError),
+      assert.rejects(first, vscode.CancellationError),
+      queued('shared', 2),
+    ]);
+    assert.deepEqual(calls, ['shared']);
+  });
+});

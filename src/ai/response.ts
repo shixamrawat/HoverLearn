@@ -11,6 +11,8 @@ export interface Explanation {
   sections?: { flow: string; syntax: string; inputs: string; effects: string };
 }
 
+const unsafeCode =
+  /(?:[\p{Cc}\p{Cf}]|(?:https?|command|javascript|file|vscode):|data:(?:text|image|application)\/|\]\s*\(|www\.)/iu;
 const unsafe =
   /(?:[\p{Cc}\p{Cf}]|<\/?[a-z][^>]*>|(?:https?|command|javascript|file|vscode):|data:(?:text|image|application)\/|\]\s*\(|www\.)/iu;
 function unfence(text: string) {
@@ -81,8 +83,14 @@ function exampleFor(value: unknown, source: CodeContext) {
     // Some models still return the original single-string form.
     example = fragment(value).replace(/^`([^`]+)`\s*(?:→|->)\s*`([^`]+)`$/, '$1 → $2');
   } else if (value && typeof value === 'object' && 'kind' in value) {
-    if (value.kind === 'code' && 'code' in value) example = fragment(value.code);
-    else {
+    if (value.kind === 'code' && 'code' in value) {
+      const code = value.code;
+      example = fragment(
+        !presentation(source.language).js && typeof code === 'string'
+          ? code.trim().replace(/^```[\w.+-]{1,64}[ \t]*\r?\n([\s\S]*?)\r?\n```$/, '$1')
+          : code,
+      );
+    } else {
       let before: string;
       let after: string;
       if (value.kind === 'io' && 'input' in value && 'output' in value) {
@@ -117,14 +125,16 @@ function exampleFor(value: unknown, source: CodeContext) {
     }
   }
   if (!example || sensitive(example)) return '';
+  const js = presentation(source.language).js;
   const lines = example.split(/\r?\n/);
   if (
     lines.length > 7 ||
     lines.some(
       (line) =>
         line.length > 54 ||
-        unsafe.test(line) ||
-        /```|~~~|^\s*(?:import\b|export\s+default\b)|\brequire\s*\(/.test(line),
+        (js ? unsafe : unsafeCode).test(line) ||
+        /```|~~~/.test(line) ||
+        (js && /^\s*(?:import\b|export\s+default\b)|\brequire\s*\(/.test(line)),
     )
   )
     return '';
@@ -212,6 +222,7 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
   }
   const name = 'library' in data && typeof data.library === 'string' ? data.library.trim() : '';
   const library =
+    presentation(source.language).js &&
     /^@?[\w./-]{1,30}$/.test(name) &&
     source.evidence.some(
       (line) => line.endsWith(' from ' + name) || line.endsWith('require(' + name + ')'),
