@@ -130,3 +130,30 @@ suite('Beta walkthrough compatibility', () => {
       assert.throws(() => parseResponse(raw, ctx));
   });
 });
+
+suite('Language-neutral walkthrough', () => {
+  test('escapes source and example without applying JS tokens or changing depth controls', () => {
+    for (const language of ['html', 'python', 'rust', 'unlisted']) {
+      const html = renderPanel(
+        'id',
+        'return <b>\nconst x',
+        42,
+        language,
+        {
+          library: '',
+          context: '',
+          explanation: 'Read it.',
+          example: 'Before\n<b>text</b>\nAfter\nreturn x',
+          sections: { flow: 'Read.', inputs: '', syntax: '', effects: '' },
+        },
+        'Demo',
+      );
+      assert.match(html, /Lines 42–43/);
+      assert.match(html, /&lt;b&gt;text&lt;\/b&gt;/);
+      assert.match(html, /Before → After/);
+      assert.doesNotMatch(html, /<b>|class="keyword"|class="call"/);
+      assert.match(html, /<select aria-label="Explanation depth".*Overview.*Guided.*Detailed/);
+      assert.ok(html.includes("depth.addEventListener('change', apply)"));
+    }
+  });
+});

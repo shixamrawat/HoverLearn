@@ -280,3 +280,56 @@ suite('Release safeguards', () => {
       parseResponse('{"explanation":"Contact sample@example.org"}', extract(mongoose, 'trim')!),
     ));
 });
+
+suite('Language-neutral native rendering', () => {
+  for (const [language, label, fence] of [
+    ['python', 'Python', 'python'],
+    ['rust', 'Rust', 'rust'],
+    ['custom-id', 'custom-id', ''],
+    ['javascript', 'JavaScript', 'javascript'],
+    ['typescript', 'TypeScript', 'typescript'],
+    ['javascriptreact', 'JavaScript', 'javascriptreact'],
+    ['typescriptreact', 'TypeScript', 'typescriptreact'],
+  ] as const) {
+    test(language + ' labels and fences', () => {
+      const source = {
+        language,
+        role: 'selected code',
+        symbol: 'selection',
+        evidence: [],
+        enclosing: [],
+        snippet: 'foo()',
+      };
+      const answer = parseResponse(
+        JSON.stringify({
+          explanation: 'Changes a value.',
+          example: { kind: 'beforeAfter', before: 'value = 1', after: 'value = 2' },
+        }),
+        source,
+      );
+      const md = formatExplanation(source, answer, 'Demo');
+      assert.ok(md.value.includes(' · ' + label + ' · '), md.value);
+      assert.ok(md.value.includes('```' + fence + '\n'));
+      assert.equal(answer.example.startsWith('// Before'), /^(java|type)script/.test(language));
+      assert.equal(md.isTrusted, false);
+      assert.equal(md.supportHtml, false);
+    });
+  }
+  test('untrusted language IDs, symbols and nested fences stay inert', () => {
+    const md = formatExplanation(
+      {
+        language: 'x\n```<img>',
+        role: 'identifier',
+        symbol: 'x`[run](command:bad)',
+        snippet: '',
+        evidence: [],
+        enclosing: [],
+      },
+      { library: '', context: '', explanation: 'Example.', example: '<b>text</b>\n```\nmore' },
+      'Demo',
+    );
+    assert.match(md.value, /^`Selection` · Code/);
+    assert.doesNotMatch(md.value, /command:|<img>/);
+    assert.ok(md.value.includes('````\n<b>text</b>\n```\nmore\n````'));
+  });
+});
