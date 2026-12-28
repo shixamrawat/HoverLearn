@@ -4,26 +4,14 @@ import { AIProvider, ExplanationError } from '../ai/provider';
 import { parseResponse, Explanation } from '../ai/response';
 import { formatExplanation } from './markdownFormatter';
 import { promptFor } from '../ai/prompt';
-import { allowedFile } from '../security/privacyGuard';
+import { allowedFile, excludedPath } from '../security/privacyGuard';
 import { RequestManager } from '../performance/requestManager';
 import { RestrictedTarget, type Diagnostics } from '../diagnostics';
 import { ContextFailure } from '../context/context';
 import { documentSource } from '../context/contextExtractor';
 import { extractionMetadata, WorkerAdapter } from '../context/workerAdapter';
 
-export function excludedPath(path: string, rules: string[]) {
-  const normalize = (value: string) =>
-    '/' +
-    value
-      .replaceAll('\\', '/')
-      .toLowerCase()
-      .split('/')
-      .filter((part) => part && part !== '.')
-      .join('/') +
-    '/';
-  const actual = normalize(path);
-  return rules.some((rule) => actual.includes(normalize(rule.trim())));
-}
+export { excludedPath };
 
 export class ExplanationService {
   private readonly extractor = new WorkerAdapter();
