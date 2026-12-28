@@ -1,3 +1,4 @@
+import { MarkdownString } from 'vscode';
 import * as assert from 'node:assert/strict';
 import { parseResponse } from '../ai/response';
 import { formatExplanation } from '../hover/markdownFormatter';
@@ -308,7 +309,10 @@ suite('Language-neutral native rendering', () => {
         source,
       );
       const md = formatExplanation(source, answer, 'Demo');
-      assert.ok(md.value.includes(' · ' + label + ' · '), md.value);
+      assert.ok(
+        md.value.includes(' · ' + new MarkdownString().appendText(label).value + ' · '),
+        md.value,
+      );
       assert.ok(md.value.includes('```' + fence + '\n'));
       assert.equal(answer.example.startsWith('// Before'), /^(java|type)script/.test(language));
       assert.equal(md.isTrusted, false);
