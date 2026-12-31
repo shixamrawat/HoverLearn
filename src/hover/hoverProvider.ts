@@ -1,3 +1,4 @@
+import { wordRange } from './selectionReview';
 import { WalkthroughPanel } from './panel';
 import { formatWalkthrough, showWalkthrough } from './walkthrough';
 import { ExplanationError } from '../ai/provider';
@@ -66,10 +67,7 @@ export class HoverProvider implements vscode.HoverProvider {
       !vscode.window.visibleTextEditors.some((editor) => editor.document === doc)
     )
       return;
-    const range = doc.getWordRangeAtPosition(
-      position,
-      /[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*/gu,
-    );
+    const range = wordRange(doc, position);
     if (!range || !position.isBefore(range.end)) return;
     const start = performance.now();
     try {
@@ -85,12 +83,7 @@ export class HoverProvider implements vscode.HoverProvider {
   async explainSelection(editor: vscode.TextEditor, token: vscode.CancellationToken) {
     const doc = editor.document;
     const selection = editor.selection;
-    const word = selection.isEmpty
-      ? doc.getWordRangeAtPosition(
-          selection.active,
-          /[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*/gu,
-        )
-      : selection;
+    const word = selection.isEmpty ? wordRange(doc, selection.active) : selection;
     if (!word) throw new ExplanationError('context');
     const range = new vscode.Selection(word.start, word.end);
     const version = doc.version;

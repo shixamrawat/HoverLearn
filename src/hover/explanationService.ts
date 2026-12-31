@@ -1,13 +1,20 @@
 import * as vscode from 'vscode';
-import type { Options } from '../configuration';
+import { languageAllowed, type Options } from '../configuration';
 import { AIProvider, ExplanationError } from '../ai/provider';
 import { parseResponse, Explanation } from '../ai/response';
 import { formatExplanation } from './markdownFormatter';
-import { promptFor } from '../ai/prompt';
+import { promptFor, reviewedPrompt } from '../ai/prompt';
 import { allowedFile, excludedPath } from '../security/privacyGuard';
 import { RequestManager } from '../performance/requestManager';
 import { RestrictedTarget, type Diagnostics } from '../diagnostics';
-import { ContextFailure } from '../context/context';
+import { supportsBabel } from '../context/language';
+import {
+  reviewPayload,
+  watchSelection,
+  showSelectionReview,
+  type ReviewUI,
+} from './selectionReview';
+import { ContextFailure, type CodeContext } from '../context/context';
 import { documentSource } from '../context/contextExtractor';
 import { extractionMetadata, WorkerAdapter } from '../context/workerAdapter';
 
@@ -25,6 +32,7 @@ export class ExplanationService {
     readonly provider: AIProvider,
     readonly options: Options,
     private readonly diagnostics?: Pick<Diagnostics, 'response'>,
+    private readonly review: ReviewUI = showSelectionReview,
   ) {
     this.requests = new RequestManager(options);
     this.change = provider.onDidChange(() => this.clear());
@@ -60,7 +68,7 @@ export class ExplanationService {
       return;
     const blocked = !vscode.workspace.isTrusted
       ? 'trust'
-      : options.languages !== null && !options.languages.includes(doc.languageId)
+      : !languageAllowed(options, doc.languageId)
         ? 'language'
         : !allowedFile(doc.uri.path, doc.uri.scheme)
           ? 'file'
@@ -77,7 +85,9 @@ export class ExplanationService {
       return;
     }
     const epoch = this.epoch;
-    const version = doc.version;
+    const { version, languageId } = doc;
+    const providerId = this.provider.id;
+    const destination = this.provider.name + ' · ' + model.name;
     const source = new vscode.CancellationTokenSource();
     if (selection) {
       this.explicit++;
@@ -95,40 +105,68 @@ export class ExplanationService {
         if (d === doc) cancel();
       }),
     ];
+    let selectionCurrent: (() => boolean) | undefined;
     const stale = () =>
       source.token.isCancellationRequested ||
       epoch !== this.epoch ||
       doc.isClosed ||
       doc.version !== version ||
-      this.provider.current()?.id !== model.id;
+      doc.languageId !== languageId ||
+      !vscode.workspace.isTrusted ||
+      this.provider.id !== providerId ||
+      this.provider.current()?.id !== model.id ||
+      (selectionCurrent !== undefined &&
+        (!selectionCurrent() ||
+          this.provider.name + ' · ' + this.provider.current()?.name !== destination));
     try {
       const extracting = performance.now();
-      const result = await this.extractor.extract({
-        source: documentSource(doc),
-        target: {
-          start: doc.offsetAt(range.start),
-          end: doc.offsetAt(range.end),
-        },
-        selection,
-        includeComments: options.includeComments,
-        includeKeywords: options.includeKeywords,
-        includeStringLiterals: options.includeStringLiterals,
-        maxContextSize: options.maxContextSize,
-        metadata: extractionMetadata(doc.languageId),
-        cancellation: source.token,
-      });
-      const contextMs = performance.now() - extracting;
-      if (result.state !== 'ok') {
-        if (selection && !stale()) {
-          if (result.problem) throw new ContextFailure(result.problem);
-          if (result.state === 'unavailable' && result.reason === 'timeout')
-            throw new ContextFailure('worker');
+      let context: CodeContext;
+      let prompt: string;
+      if (!supportsBabel(languageId)) {
+        const payload = reviewPayload(doc, range, options, source.token);
+        if (!selection)
+          return new vscode.MarkdownString().appendText(
+            'Select code and run HoverLearn: Explain Selection to review it before sharing.',
+          );
+        selectionCurrent = watchSelection(doc, range, refresh, cancel, listeners);
+        if (destination.length > 200 || /[\p{Cc}\p{Cf}]/u.test(destination))
+          throw new ExplanationError('authorization');
+        if (
+          stale() ||
+          (await this.review(destination, payload.serialized)) !== 'approve' ||
+          stale()
+        )
+          throw new vscode.CancellationError();
+        context = payload.context;
+        prompt = reviewedPrompt(context, payload.serialized, options.detailLevel);
+      } else {
+        const result = await this.extractor.extract({
+          source: documentSource(doc),
+          target: {
+            start: doc.offsetAt(range.start),
+            end: doc.offsetAt(range.end),
+          },
+          selection,
+          includeComments: options.includeComments,
+          includeKeywords: options.includeKeywords,
+          includeStringLiterals: options.includeStringLiterals,
+          maxContextSize: options.maxContextSize,
+          metadata: extractionMetadata(doc.languageId),
+          cancellation: source.token,
+        });
+        if (result.state !== 'ok') {
+          if (selection && !stale()) {
+            if (result.problem) throw new ContextFailure(result.problem);
+            if (result.state === 'unavailable' && result.reason === 'timeout')
+              throw new ContextFailure('worker');
+          }
+          return;
         }
-        return;
+        if (stale()) return;
+        context = result.value.context;
+        prompt = promptFor(context, options.detailLevel);
       }
-      if (stale()) return;
-      const context = result.value.context;
-      const prompt = promptFor(context, options.detailLevel);
+      const contextMs = performance.now() - extracting;
       // Parse during the intentional dwell time. Cached answers skip it entirely.
       const wait = selection ? 0 : Math.max(0, options.hoverDelay - (performance.now() - started));
       let cached = false;
@@ -144,6 +182,7 @@ export class ExplanationService {
           wait,
           {
             refresh,
+            isCurrent: () => !stale(),
             selectionText: selection ? doc.getText(range) : undefined,
             onMiss: () => {
               missAt = performance.now();
@@ -195,6 +234,10 @@ export class ExplanationService {
         latency: performance.now() - started,
       });
       return markdown;
+    } catch (error) {
+      if (!selection && (error instanceof ContextFailure || error instanceof RestrictedTarget))
+        return;
+      throw error;
     } finally {
       loading?.dispose();
       if (selection) this.explicit--;

@@ -1,11 +1,16 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
-import { configuration } from '../configuration';
+import { configuration, languageFilter } from '../configuration';
 import { RequestManager } from '../performance/requestManager';
-import { reviewSelection, type ReviewUI } from '../hover/selectionReview';
+import { ExplanationService } from '../hover/explanationService';
+import { HoverProvider } from '../hover/hoverProvider';
+import type { ReviewUI } from '../hover/selectionReview';
 import { renderPanel } from '../hover/panelView';
 
 suite('Review before disclosure', () => {
+  const events = new vscode.EventEmitter<void>();
+  const services: ExplanationService[] = [];
+  suiteTeardown(() => events.dispose());
   let requests: RequestManager;
   let cancellation: vscode.CancellationTokenSource;
   let revision: number;
@@ -21,6 +26,7 @@ suite('Review before disclosure', () => {
     reviews = [];
   });
   teardown(() => {
+    for (const service of services.splice(0)) service.dispose();
     requests.dispose();
     cancellation.dispose();
   });
@@ -62,15 +68,75 @@ suite('Review before disclosure', () => {
         });
       },
     };
-    return {
-      editor,
-      requests,
-      review,
-      token: cancellation.token,
-      provider: { id: 'demo', name: 'Demo', current: () => ({ ...model, id: modelId }) },
-      policy: () => ({ revision, maxContextSize: 2000, excludedPaths: [], includeKeywords: true }),
+    const session = { review };
+    const provider = {
+      id: 'demo',
+      name: 'Demo',
+      current: () => ({ ...model, id: modelId }),
+      onDidChange: events.event,
+      dispose() {},
+      authorize: async () => undefined,
     };
+    const service = new ExplanationService(
+      provider,
+      { ...configuration(), enabled: true },
+      undefined,
+      (...args) => session.review(...args),
+    );
+    services.push(service);
+    const range = editor.selection;
+    const explain = (refresh = false, ui = review) => {
+      session.review = ui;
+      return service.explain(doc, range, true, cancellation.token, refresh);
+    };
+    const hover = () => service.explain(doc, range, false, cancellation.token);
+    return { editor, service, explain, hover, provider, token: cancellation.token };
   }
+  test('only an absent user language filter is unrestricted', () => {
+    assert.equal(languageFilter(undefined), null);
+    assert.deepEqual(languageFilter(['new-lang', 'c++']), ['new-lang', 'c++']);
+    for (const bad of [[], null, 'python', ['*'], ['python', false], ['']])
+      assert.deepEqual(languageFilter(bad), []);
+  });
+  test('a restricted language never requests approval or model access', async () => {
+    const session = await fixture();
+    session.service.options.languages = ['custom-only'];
+    await assert.rejects(session.explain(), /language/);
+    assert.equal(await session.hover(), undefined);
+    assert.deepEqual(reviews, []);
+    assert.deepEqual(calls, []);
+  });
+  test('a reviewed walkthrough retry cannot silently switch selections', async () => {
+    const session = await fixture('python', 'if ready:\n    run()');
+    await session.explain();
+    session.editor.selection = new vscode.Selection(1, 0, 1, 2);
+    await assert.rejects(session.explain(true), /identifier or expression/);
+    assert.equal(reviews.length, 1);
+    assert.equal(calls.length, 1);
+  });
+  test('native hover is local and cursor explanations use the editor word', async () => {
+    const { editor, service, token } = await fixture('python', 'sum(items)');
+    const hover = new HoverProvider(service, { report: assert.fail, timing() {} });
+    try {
+      const pos = new vscode.Position(1, 1);
+      editor.selection = new vscode.Selection(pos, pos);
+      const hint = await hover.provideHover(editor.document, pos, token);
+      assert.ok(hint);
+      assert.equal(editor.document.getText(hint.range), 'sum');
+      assert.deepEqual(reviews, []);
+      assert.deepEqual(calls, []);
+      service.options.enabled = false;
+      await hover.explainSelection(editor, token);
+      assert.equal(JSON.parse(reviews[0]!).snippet, 'sum');
+      assert.equal(calls.length, 1);
+      const result = await hover.provideHover(editor.document, pos, token);
+      const first = result?.contents[0];
+      assert.ok(first instanceof vscode.MarkdownString);
+      assert.match(first.value, /Calls a function/);
+    } finally {
+      hover.dispose();
+    }
+  });
   for (const [language, code] of Object.entries({
     python: 'sum(xs)',
     cpp: 'std::move(x)',
@@ -90,7 +156,7 @@ suite('Review before disclosure', () => {
     test(language + ' reviews exact data before cache lookup and retry', async () => {
       const session = await fixture(language, code);
       for (const refresh of [false, false, true]) {
-        const reply = await reviewSelection({ ...session, refresh });
+        const reply = await session.explain(refresh);
         assert.ok(reply && 'value' in reply);
         assert.match(reply.value, /Calls a function/);
         if (language === 'html') assert.ok(reply.value.includes('```html\n<b>demo</b>\n```'));
@@ -105,7 +171,7 @@ suite('Review before disclosure', () => {
   }
   test('walkthrough keeps literals and adjacent text out of prompts and renders locally', async () => {
     const session = await fixture('python', 'if ready:\n    show("fixtureLiteral", 22)');
-    const reply = await reviewSelection(session);
+    const reply = await session.explain();
     assert.ok(reply && 'sections' in reply);
     assert.doesNotMatch(calls[0]!, /fixtureLiteral|22|neighbor/);
     const panel = renderPanel(
@@ -121,24 +187,26 @@ suite('Review before disclosure', () => {
   });
   test('sensitive targets never prompt, hover hints are local, no stale retry approval', async () => {
     const blocked = await fixture('python', 'password = "fixture"');
-    assert.equal(await reviewSelection(blocked), undefined);
-    assert.equal(await reviewSelection(blocked, 'hover'), undefined);
+    await assert.rejects(blocked.explain(), /sensitive/);
+    assert.equal(await blocked.hover(), undefined);
     const session = await fixture();
-    assert.ok(await reviewSelection(session, 'hover'));
+    assert.ok(await session.hover());
     assert.deepEqual(reviews, []);
     for (const decision of ['cancel', 'reselect'] as const)
-      await reviewSelection({ ...session, refresh: true, review: async () => decision });
+      await assert.rejects(
+        session.explain(true, async () => decision),
+        vscode.CancellationError,
+      );
     assert.deepEqual(calls, []);
   });
   for (const change of ['model', 'settings', 'cancel', 'edit', 'selection', 'close']) {
     test('invalidates ' + change + ' during review', async () => {
       const session = await fixture();
       const { editor } = session;
-      const result = await reviewSelection({
-        ...session,
-        review: async () => {
+      await assert.rejects(
+        session.explain(false, async () => {
           if (change === 'model') modelId = 'replacement';
-          if (change === 'settings') revision++;
+          if (change === 'settings') session.service.clear();
           if (change === 'cancel') cancellation.cancel();
           if (change === 'selection') editor.selection = new vscode.Selection(0, 0, 0, 1);
           if (change === 'edit')
@@ -146,9 +214,9 @@ suite('Review before disclosure', () => {
           if (change === 'close')
             await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
           return 'approve';
-        },
-      });
-      assert.equal(result, undefined);
+        }),
+        vscode.CancellationError,
+      );
       assert.deepEqual(calls, []);
     });
   }

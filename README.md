@@ -2,7 +2,7 @@
 
 **[1.3.0 public preview](https://github.com/shixamrawat/HoverLearn/releases/tag/v1.3.0)** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
-HoverLearn explains code where you read it in VS Code. **The 1.3.0 preview supports JavaScript and TypeScript only, including JSX and TSX.** Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
+HoverLearn explains code where you read it in VS Code. **The source build supports reviewed selections across VS Code languages.** The published 1.3.0 preview covers JavaScript and TypeScript, including JSX and TSX. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
 
 ![A Mongoose trim option explained with a whitespace example and native IntelliSense](resources/hover.png)
 
@@ -10,11 +10,15 @@ This native VS Code hover uses synthetic code and a simulated answer. The demo l
 
 **New to HoverLearn?** [Install the preview](#installation), [try a short function](#try-it) or [pick a first contribution](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22).
 
-## Where we’re going
+## Explain code in another language
 
-Our goal is to help you learn code in any programming language, even when you have no parser or language server installed. [RFC 0001](docs/rfcs/0001-universal-context.md) starts with a selection you can review before sharing, then adds optional context from VS Code and parsers when available. Universal automatic hover remains a long-term goal for unfamiliar and custom languages, while Babel keeps providing deeper JavaScript and TypeScript explanations.
+Build from the current branch with `npm ci` and `npm run package`, then install the resulting VSIX. Set the editor’s language mode so the model gets the right language ID. HoverLearn also works with custom modes that have no parser or language server.
 
-This is proposed work. [Browse the milestone](https://github.com/shixamrawat/HoverLearn/milestone/1) or [find a task ready to start](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22). The [roadmap](ROADMAP.md) explains the priorities and dependencies.
+1. Authorize Copilot in a trusted window. Select an expression such as `total = sum(values)` in Python and run **HoverLearn: Explain Selection**. With no selection, the command uses the word at the cursor.
+2. Review the destination and filtered code. Choose **Approve Once** to continue, or **Reselect** to change what you share. If a name is ambiguous, select the enclosing expression or function.
+3. Short answers appear in a native hover. Select multiple lines for a walkthrough. Retry requires fresh approval.
+
+JavaScript, JSX, TypeScript and TSX keep their local Babel analysis and optional automatic explanations. For other languages, enabling hovers shows a local selection hint on eligible words. Moving the pointer never sends those words to Copilot. See [the design](docs/rfcs/0001-universal-context.md) for the reasoning.
 
 ## Installation
 
@@ -178,23 +182,23 @@ All commands use the **HoverLearn** prefix.
 
 Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings. Prefix each key below with `hoverlearn.` in user settings JSON.
 
-| Key                     | Default                                                          | Purpose                                                                                                                              |
-| ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled`               | `false`                                                          | Opt into automatic hovers in authorized windows.                                                                                     |
-| `excludedPaths`         | `[]`                                                             | Block literal file or folder segments anywhere, ignoring case. For example, `["private", "src/billing", "client.ts"]`. No wildcards. |
-| `languages`             | `javascript`, `typescript`, `javascriptreact`, `typescriptreact` | Restrict eligible languages, including selections.                                                                                   |
-| `hoverDelay`            | `60`                                                             | Additional wait in ms for uncached automatic requests, from 0 to 3,000.                                                              |
-| `detailLevel`           | `concise`                                                        | Choose `concise`, `balanced` or `detailed`.                                                                                          |
-| `preferredModel`        | Empty                                                            | Choose when multiple Copilot models are available or set an exact model ID. Authorize again after changing this.                     |
-| `cacheSize`             | `300`                                                            | Up to 2,000 answers in memory. Zero disables answer caching.                                                                         |
-| `cacheExpiration`       | `30`                                                             | Lifetime in minutes, from 1 to 1,440.                                                                                                |
-| `rateLimit`             | `10`                                                             | Per window per rolling minute. One slot is reserved for selection. A limit of 1 disables new automatic requests.                     |
-| `maxContextSize`        | `2000`                                                           | Serialized code context in characters, from 300 to 8,000. Prompt instructions are additional.                                        |
-| `walkthroughView`       | `panel`                                                          | Use `text` for the plain-text walkthrough.                                                                                           |
-| `requestTimeout`        | `15000`                                                          | Model timeout in ms, from 1,000 to 60,000.                                                                                           |
-| `includeKeywords`       | `true`                                                           | Allow language keywords.                                                                                                             |
-| `includeComments`       | `false`                                                          | Allow a small comment excerpt when hovering a word inside it.                                                                        |
-| `includeStringLiterals` | `false`                                                          | Allow a fragment when hovering text inside a literal.                                                                                |
+| Key                     | Default   | Purpose                                                                                                                              |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`               | `false`   | Opt into automatic hovers in authorized windows.                                                                                     |
+| `excludedPaths`         | `[]`      | Block literal file or folder segments anywhere, ignoring case. For example, `["private", "src/billing", "client.ts"]`. No wildcards. |
+| `languages`             | Unset     | Source build only. Restrict to exact VS Code language IDs. An empty or invalid list disables both modes.                             |
+| `hoverDelay`            | `60`      | Additional wait in ms for uncached automatic requests, from 0 to 3,000.                                                              |
+| `detailLevel`           | `concise` | Choose `concise`, `balanced` or `detailed`.                                                                                          |
+| `preferredModel`        | Empty     | Choose when multiple Copilot models are available or set an exact model ID. Authorize again after changing this.                     |
+| `cacheSize`             | `300`     | Up to 2,000 answers in memory. Zero disables answer caching.                                                                         |
+| `cacheExpiration`       | `30`      | Lifetime in minutes, from 1 to 1,440.                                                                                                |
+| `rateLimit`             | `10`      | Per window per rolling minute. One slot is reserved for selection. A limit of 1 disables new automatic requests.                     |
+| `maxContextSize`        | `2000`    | Serialized code context in characters, from 300 to 8,000. Prompt instructions are additional.                                        |
+| `walkthroughView`       | `panel`   | Use `text` for the plain-text walkthrough.                                                                                           |
+| `requestTimeout`        | `15000`   | Model timeout in ms, from 1,000 to 60,000.                                                                                           |
+| `includeKeywords`       | `true`    | Allow language keywords.                                                                                                             |
+| `includeComments`       | `false`   | Allow a small comment excerpt when hovering a word inside it.                                                                        |
+| `includeStringLiterals` | `false`   | Allow a fragment when hovering text inside a literal.                                                                                |
 
 ## Upgrade and rollback
 
@@ -210,7 +214,7 @@ Keep the prior VSIX. Install the new file in the same profile and reload the win
 
 - **Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.3.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
-- **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
+- **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, language filter, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.
 - **Some symbols have no answer** — the parser skips unsafe context, incomplete syntax it cannot parse, oversized selections, files over 262,144 UTF-16 code units, and files over 12,000 lines. Start with a single complete expression. For short explicit answers, keep VS Code hovers enabled.
 - **Slow or intermittent answers** — check **Output → HoverLearn**. Automatic failures stay quiet. Network and timeout failures trigger a short pause. A blocked model pauses new requests for a minute. Run **HoverLearn: Diagnostics** after a hover to see extraction, AI request, formatting and total time. A cache hit skips the AI request and the extra dwell. Debug logging records elapsed handler time. VS Code's initial hover delay, other providers and network time can all affect perceived latency.

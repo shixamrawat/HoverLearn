@@ -15,7 +15,13 @@ export async function run() {
   assert.equal(realpathSync(path), realpathSync(process.env.HOVERLEARN_INSTALLED!));
   const active = extension.isActive;
   const started = performance.now();
-  await extension.activate();
+  const first = await vscode.workspace.openTextDocument({
+    language: 'fixture-pipe',
+    content: 'sum(items, "localOnly")',
+  });
+  await vscode.window.showTextDocument(first);
+  assert.equal(first.languageId, 'fixture-pipe');
+  for (let i = 0; i < 100 && !extension.isActive; i++) await sleep(50);
   console.log('ACTIVATION_MS', performance.now() - started, 'already active', active);
   assert.ok(extension.isActive);
   const commands = await vscode.commands.getCommands();
@@ -85,32 +91,16 @@ export async function run() {
     const { configuration } = load('./out/configuration') as typeof import('../configuration');
     const events = new vscode.EventEmitter<void>();
     const cancel = new vscode.CancellationTokenSource();
-    const { reviewSelection } = load(
-      './out/hover/selectionReview',
-    ) as typeof import('../hover/selectionReview');
-    const { RequestManager } = load(
-      './out/performance/requestManager',
-    ) as typeof import('../performance/requestManager');
-    const requests = new RequestManager(configuration());
-    try {
-      const doc = await vscode.workspace.openTextDocument({
-        language: 'python',
-        content: 'sum(items, "localOnly")',
-      });
+    {
+      const doc = first;
       const editor = await vscode.window.showTextDocument(doc, { selection: doc.lineAt(0).range });
       let reviewed = '',
         sends = 0;
-      const answer = await reviewSelection({
-        editor,
-        requests,
-        token: cancel.token,
-        policy: () => ({
-          revision: 1,
-          excludedPaths: [],
-          maxContextSize: 2000,
-          includeKeywords: true,
-        }),
-        provider: {
+      const reviewedService = new ExplanationService(
+        {
+          onDidChange: events.event,
+          dispose() {},
+          authorize: async () => undefined,
           id: 'fixture',
           name: 'Fixture',
           current: () => ({
@@ -119,22 +109,29 @@ export async function run() {
             generate: async (prompt) => {
               sends++;
               assert.ok(reviewed && prompt.endsWith(reviewed));
+              assert.equal(JSON.parse(reviewed).language, 'fixture-pipe');
+              assert.doesNotMatch(prompt, /Fixture Pipe|mongoose|javascript/i);
               assert.doesNotMatch(prompt, /localOnly/);
               return '{"explanation":"Calls sum."}';
             },
           }),
         },
-        review: async (destination, payload) => {
+        configuration(),
+        undefined,
+        async (destination, payload) => {
           assert.equal(destination, 'Fixture · Demo');
           reviewed = payload;
           return 'approve';
         },
-      });
-      assert.equal(sends, 1);
-      assert.ok(answer && 'value' in answer && answer.value.includes('Python'));
-      console.log('VSIX_OK internal reviewed Python selection with simulated approval');
-    } finally {
-      requests.dispose();
+      );
+      try {
+        const answer = await reviewedService.explain(doc, editor.selection, true, cancel.token);
+        assert.equal(sends, 1);
+        assert.ok(answer && 'value' in answer && answer.value.includes('Fixture Pipe'));
+        console.log('VSIX_OK reviewed custom language selection with simulated approval');
+      } finally {
+        reviewedService.dispose();
+      }
     }
     const simulated = new ExplanationService(
       {

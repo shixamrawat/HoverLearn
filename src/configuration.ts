@@ -1,3 +1,4 @@
+import { validLanguageId } from './context/language';
 import * as vscode from 'vscode';
 import type { Detail } from './ai/prompt';
 // No fixed language list: unset means all eligible IDs, explicit [] disables both modes.
@@ -18,6 +19,15 @@ export interface Options {
   includeStringLiterals: boolean;
 }
 
+export function languageFilter(value: unknown): string[] | null {
+  if (value === undefined) return null;
+  return Array.isArray(value) && value.every(validLanguageId) ? value : [];
+}
+
+export function languageAllowed(options: Options, id: string) {
+  return validLanguageId(id) && (options.languages === null || options.languages.includes(id));
+}
+
 export function configuration(): Options {
   const settings = vscode.workspace.getConfiguration('hoverlearn');
   // Only user preferences may authorize or expand automatic transmission.
@@ -34,9 +44,7 @@ export function configuration(): Options {
   const excluded = read<string[]>('excludedPaths', []);
   // Absent (globalValue undefined) means all eligible IDs. Explicit [] disables both modes.
   const languageSetting = settings.inspect<string[]>('languages');
-  const languageIds = languageSetting?.globalValue;
-  const languages: string[] | null =
-    languageIds === undefined ? null : Array.isArray(languageIds) ? languageIds : null;
+  const languages = languageFilter(languageSetting?.globalValue);
   return {
     excludedPaths: Array.isArray(excluded)
       ? excluded.filter((v) => typeof v === 'string' && v.trim())

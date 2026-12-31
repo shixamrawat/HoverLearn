@@ -207,7 +207,11 @@ suite('Worker extraction adapter', () => {
     assert.equal(metadata.policyRevision, 'privacy-v1');
     assert.equal(metadata.schemaVersion, 'context-v1');
     const adapter = new WorkerAdapter(legacy({ context }));
-    const result = await adapter.extract({ ...request(), metadata });
+    assert.deepEqual(await adapter.extract({ ...request(), metadata }), {
+      state: 'unavailable',
+      reason: 'unsupported',
+    });
+    const result = await adapter.extract(request());
     assert.equal(result.state, 'ok');
     if (result.state !== 'ok') return;
     for (const key of ['languageId', 'policyRevision', 'schemaVersion'])

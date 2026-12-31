@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  writeFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -22,7 +30,7 @@ const args = [
   '--disable-telemetry',
 ];
 try {
-  const vsix = resolve(pkg.name + '-' + pkg.version + '.vsix');
+  const vsix = resolve(process.argv[2] ?? pkg.name + '-' + pkg.version + '.vsix');
   execFileSync(cli, [...args, '--install-extension', vsix], {
     stdio: 'inherit',
     shell: process.platform === 'win32',
@@ -31,9 +39,22 @@ try {
   const installed = readdirSync(extensions).find((entry) => entry === id + '-' + pkg.version);
   if (!installed) throw new Error('VSIX missing from isolated installation');
   const path = join(extensions, installed);
+  // Register an unfamiliar language with no grammar, server or executable.
+  const fixture = join(temp, 'language-fixture');
+  mkdirSync(fixture);
+  writeFileSync(
+    join(fixture, 'package.json'),
+    JSON.stringify({
+      name: 'language-fixture',
+      publisher: 'fixture',
+      version: '0.0.1',
+      engines: { vscode: '^1.110.0' },
+      contributes: { languages: [{ id: 'fixture-pipe', aliases: ['Fixture Pipe'] }] },
+    }),
+  );
   await runTests({
     vscodeExecutablePath: executable,
-    extensionDevelopmentPath: path,
+    extensionDevelopmentPath: [path, fixture],
     extensionTestsPath: resolve('out/test/installed.js'),
     extensionTestsEnv: { HOVERLEARN_INSTALLED: path },
     launchArgs: args,

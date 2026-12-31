@@ -15,7 +15,7 @@
     "AI"
   ],
   "activationEvents": [
-    "onLanguage:*"
+    "onLanguage"
   ],
   "main": "./out/extension.js",
   "scripts": {
@@ -116,7 +116,7 @@
       "editor/context": [
         {
           "command": "hoverlearn.explainSelection",
-          "when": "editorTextFocus",
+          "when": "editorTextFocus && hoverlearn.languageAllowed",
           "group": "navigation@20"
         }
       ]
@@ -128,7 +128,7 @@
           "type": "boolean",
           "scope": "application",
           "default": false,
-          "description": "Automatically explain hovers in trusted workspaces after authorization in this window."
+          "description": "Automatically explain parser-classified code after authorization. Other languages show a local hint to review a selection."
         },
         "hoverlearn.hoverDelay": {
           "type": "integer",
@@ -142,7 +142,7 @@
           "type": "array",
           "scope": "application",
           "default": [],
-          "description": "Languages eligible for automatic and selected explanations. Leave unset to allow all languages. Set to an empty array to disable both modes.",
+          "description": "Restrict HoverLearn to these VS Code language IDs. Unset allows any language for selection. An explicit empty list disables both modes.",
           "items": {
             "type": "string",
             "minLength": 1
@@ -251,7 +251,7 @@
         "command": "hoverlearn.explainSelection",
         "key": "ctrl+k shift+h",
         "mac": "ctrl+.",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && hoverlearn.languageAllowed"
       }
     ]
   },

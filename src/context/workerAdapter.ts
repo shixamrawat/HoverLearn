@@ -1,3 +1,4 @@
+import { supportsBabel } from './language';
 import type { CodeContext, ContextProblem } from './context';
 import { ContextExtractor, type LegacyFailure } from './contextExtractor';
 import type { Candidate, ExtractionRequest, Extractor, Outcome } from './contracts';
@@ -38,6 +39,9 @@ export class WorkerAdapter implements Extractor {
   constructor(private readonly extractor: ContextExtractor = new ContextExtractor()) {}
 
   async extract(request: ExtractionRequest): Promise<WorkerOutcome> {
+    if (request.cancellation?.isCancellationRequested) return { state: 'cancelled' };
+    if (!supportsBabel(request.metadata.languageId))
+      return { state: 'unavailable', reason: 'unsupported' };
     const result = await this.extractor.extractDetailed(request);
     if (result.context) {
       const context = result.context;
