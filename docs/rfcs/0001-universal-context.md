@@ -4,6 +4,8 @@
 
 [GitHub milestone](https://github.com/shixamrawat/HoverLearn/milestone/1) · [Contribution guide](0001-issues.md) · [Tree-sitter measurements](0001-parser-probe.md) · [Current architecture](../../ARCHITECTURE.md)
 
+> **Implementation update.** The source build adds a separate user opt-in for automatic identifiers beyond the initial reviewed-selection milestone described below. Unlike the original selection-only proposal for uncertain syntax, this permits one hovered name, a language ID and a tentative role without per-request review. It never authorizes automatic sharing of surrounding text. See [Privacy](../../PRIVACY.md) for limitations and controls.
+
 ## Decision requested
 
 Make language ID a hint for finding better evidence. Every eligible text editor should offer **Explain Selection**, including a newly installed language nobody on the project has heard of. A grammar, server or project index must never be an installation prerequisite. Preserve the existing Copilot connection, native hovers, panel, text view and depth controls. This RFC changes neither the shipped preview nor the model provider.

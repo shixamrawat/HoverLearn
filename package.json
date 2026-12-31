@@ -72,6 +72,11 @@
         "category": "HoverLearn"
       },
       {
+        "command": "hoverlearn.enableAllLanguages",
+        "title": "Enable Automatic Hovers for All Languages",
+        "category": "HoverLearn"
+      },
+      {
         "command": "hoverlearn.disable",
         "title": "Disable",
         "category": "HoverLearn"
@@ -128,7 +133,13 @@
           "type": "boolean",
           "scope": "application",
           "default": false,
-          "description": "Automatically explain parser-classified code after authorization. Other languages show a local hint to review a selection."
+          "description": "Automatically explain parser-classified code after authorization. Other languages require the separate Automatic Identifiers opt-in."
+        },
+        "hoverlearn.automaticIdentifiers": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "With automatic hovers enabled, allow sending a hovered identifier, language ID and estimated role to Copilot across all eligible language modes, including plain text. Comment and string detection is incomplete. Only enable for material you can share."
         },
         "hoverlearn.hoverDelay": {
           "type": "integer",

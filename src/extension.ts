@@ -24,8 +24,9 @@ export function activate(context: vscode.ExtensionContext) {
     const allowed = !!language && languageAllowed(options, language);
     void vscode.commands.executeCommand('setContext', 'hoverlearn.languageAllowed', allowed);
     if (!allowed) status.text = 'HoverLearn · Language excluded';
-    else if (!supportsBabel(language)) status.text = 'HoverLearn · Review selection before sharing';
     else if (!options.enabled) status.text = 'HoverLearn · Automatic hovers off';
+    else if (!supportsBabel(language) && !options.automaticIdentifiers)
+      status.text = 'HoverLearn · Review selection before sharing';
     else status.text = model ? 'HoverLearn · ' + model.name : 'HoverLearn · Authorization required';
     status.command =
       model || !allowed

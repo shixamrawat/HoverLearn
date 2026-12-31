@@ -8,7 +8,7 @@ Before any production work, the 1.3.0 baseline was verified on 2026-12-28 with `
 
 ## Universal language support
 
-Our goal is to explain code in any eligible text editor, including unfamiliar and custom programming languages with no dedicated parser or installed language server. **Universal automatic hover is a long-term product goal; selection-based explanations are the initial safe milestone, not a permanent replacement.** [RFC 0001](docs/rfcs/0001-universal-context.md) defines a parser-free starting point, optional evidence from VS Code and language servers, and continued lazy Babel support for JavaScript and TypeScript.
+Our goal is to explain code in any eligible text editor, including unfamiliar and custom programming languages with no dedicated parser or installed language server. The source build offers reviewed selections and optional automatic identifier explanations. Richer language-specific evidence remains a goal. [RFC 0001](docs/rfcs/0001-universal-context.md) defines a parser-free starting point, optional evidence from VS Code and language servers, and continued lazy Babel support for JavaScript and TypeScript.
 
 Preserve all existing JavaScript and TypeScript behavior, keep multiple AI providers compatible, and keep cache, request limits and token accounting language-independent. A privacy refusal always stops the request. Expanding language coverage must preserve existing choices about automatic transmission.
 
@@ -54,7 +54,7 @@ Maintainers should review the linked blockers after each merge. When every prere
 
 ## Future exploration
 
-- **Universal automatic hover** — Improve local classification and optional evidence so unfamiliar and custom languages can eventually use automatic hover safely without dedicated parsers or installed servers. Never widen automatic consent silently.
+- **Universal automatic hover** — Improve local classification and optional evidence for the opt-in identifier path without requiring parsers or installed servers. Never widen automatic consent silently.
 - **Multiple providers** — Keep provider contracts, cache, request limits and token accounting language-independent. Require explicit destination confirmation. Test failed changes, cleanup and restart before considering another service. Never fall back silently.
 - **Local models** — Show where the extension host runs and verify offline operation, remote workspaces and model unloading.
 - **Token tracking** — Keep counting and usage accounting language- and provider-independent. Distinguish counts reported by a model from estimates. Account for cancellations, retries and simultaneous windows without storing source.

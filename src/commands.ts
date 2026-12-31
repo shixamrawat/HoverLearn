@@ -27,7 +27,7 @@ export function registerCommands(
       {
         modal: true,
         detail:
-          'Parser-backed explanations can send filtered nearby code, imports and declarations. Other languages require review of the filtered selection before sharing. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. The probe and explanations can use quota or incur charges. Automatic hovers are ' +
+          'Parser-backed explanations can send filtered nearby code, imports and declarations. Other languages use reviewed selections and, if separately enabled, automatic identifier sharing. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. The probe and explanations can use quota or incur charges. Automatic hovers are ' +
           (getHover().service.options.enabled ? 'ON.' : 'off.'),
       },
       'Authorize & Remember',
@@ -95,6 +95,28 @@ export function registerCommands(
       if (!provider.current()) return authorize();
       await update(true);
     },
+    enableAllLanguages: () =>
+      exclusive(async () => {
+        const accepted = await vscode.window.showWarningMessage(
+          'Enable automatic hovers for all eligible languages?',
+          {
+            modal: true,
+            detail:
+              'This turns on automatic explanations in trusted workspaces across this profile. Parser-backed requests can include filtered context. Other modes (including plain text) can send the hovered word, language ID and estimated role to Copilot without further review. Another extension can trigger a hover. Comment, literal and secret detection can miss private words. Requests can use quota. Your language and path restrictions still apply.',
+          },
+          'Enable for All Languages',
+        );
+        if (!accepted) return;
+        if (!provider.current() && !(await authorizeCopilot())) return;
+        await vscode.workspace
+          .getConfiguration('hoverlearn')
+          .update('automaticIdentifiers', true, vscode.ConfigurationTarget.Global);
+        await update(true);
+        vscode.window.setStatusBarMessage(
+          'HoverLearn · Automatic hovers enabled for eligible languages',
+          4000,
+        );
+      }),
     disable: async () => {
       getHover().clearSelection();
       getHover().service.clear();
