@@ -1,3 +1,5 @@
+import type { LocalSelection } from '../context/generic';
+import type { CodeContext } from '../context/context';
 import { validLanguageId } from '../context/language';
 import type { Candidate, Fact, Outcome } from '../context/contracts';
 import { allowedFile, excludedPath, sensitive } from './privacyGuard';
@@ -112,19 +114,18 @@ function evidence(facts: readonly Fact[], snippet: string, start: number) {
     .map((f) => f.kind + ' ' + f.value);
 }
 
-export function finalizeSelection(
+function checkedSnippet(
   policy: SelectionPolicy,
   window: SelectionWindow,
   candidate: Candidate,
-): Outcome<ReviewPayload> {
+): Outcome<string> {
   const { languageId, maxContextSize } = policy;
   const { start, before, target, after } = window;
   if (
     !policy.trusted ||
     !allowedFile(policy.path, policy.scheme) ||
     excludedPath(policy.path, policy.excludedPaths) ||
-    !validLanguageId(languageId) ||
-    !['walkthrough', 'explicit'].includes(candidate.mode)
+    !validLanguageId(languageId)
   )
     return { state: 'blocked', reason: 'policy' };
   if (
@@ -160,6 +161,21 @@ export function finalizeSelection(
   if (!snippet?.trim() || unsafeText.test(snippet)) return { state: 'blocked', reason: 'masked' };
   if (!policy.includeKeywords && keyword.test(snippet.trim()))
     return { state: 'blocked', reason: 'target' };
+  return { state: 'ok', value: snippet };
+}
+
+export function finalizeSelection(
+  policy: SelectionPolicy,
+  window: SelectionWindow,
+  candidate: Candidate,
+): Outcome<ReviewPayload> {
+  if (!['walkthrough', 'explicit'].includes(candidate.mode))
+    return { state: 'blocked', reason: 'policy' };
+  const result = checkedSnippet(policy, window, candidate);
+  if (result.state !== 'ok') return result;
+  const { languageId, maxContextSize } = policy;
+  const { start } = window;
+  const snippet = result.value;
   const context = {
     language: languageId,
     mode: candidate.mode,
@@ -176,4 +192,66 @@ export function finalizeSelection(
       return { state: 'ok', value: Object.freeze({ review: true, serialized }) };
     if (!context.evidence.pop()) return { state: 'blocked', reason: 'limit' };
   }
+}
+
+// This is a separate user opt-in for a single name, never permission to send
+// a selection, surrounding text, provider output or a raw syntax fragment.
+export function identifierContext(
+  policy: SelectionPolicy & { automaticIdentifiers: boolean; enabled: boolean },
+  candidate: LocalSelection,
+  prefix: (end: number) => string,
+): CodeContext | undefined {
+  if (!policy.enabled || !policy.automaticIdentifiers || candidate.mode !== 'hover') return;
+  const { target, before, after, start } = candidate.window;
+  if (
+    !isIdentifier(target) ||
+    /[\p{ID_Continue}$]$/u.test(before) ||
+    /^[\p{ID_Continue}$]/u.test(after)
+  )
+    return;
+  const checked = checkedSnippet(policy, candidate.window, candidate);
+  if (checked.state !== 'ok' || checked.value !== target) return;
+
+  // The short review window can start inside a multiline literal or comment.
+  // Check from the beginning of the size-limited document locally as well.
+  if (start > before.length) {
+    const preceding = prefix(start);
+    if (
+      preceding.length !== start ||
+      filter({ ...candidate.window, before: preceding }, candidate) !== target
+    )
+      return;
+  }
+  const left = before
+    .split(/[\r\n]/)
+    .at(-1)!
+    .trimEnd();
+  const right = after.split(/[\r\n]/)[0]!.trimStart();
+  const role = apparentRole(left, right);
+  return {
+    language: policy.languageId,
+    symbol: target,
+    role,
+    snippet: target,
+    enclosing: [],
+    evidence: [],
+  };
+}
+
+function apparentRole(left: string, right: string) {
+  const member = /(?:\.|::|->)$/.test(left);
+  if (right.startsWith('(')) return member ? 'possible member call' : 'possible call';
+  if (member) return 'possible member';
+  if (/<\/?$/.test(left)) return 'possible tag';
+  if (/^=(?!=|>)/.test(right)) return 'possible assignment target';
+  if (right.startsWith(':')) return 'possible field';
+  return 'identifier';
+}
+
+export function isIdentifier(text: string) {
+  return (
+    text.length <= 180 &&
+    /^[\p{ID_Start}_$][\p{ID_Continue}$]*(?:-[\p{ID_Continue}]+)*$/u.test(text) &&
+    !/[\p{Cf}]/u.test(text)
+  );
 }

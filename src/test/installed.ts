@@ -26,6 +26,7 @@ export async function run() {
   assert.ok(extension.isActive);
   const commands = await vscode.commands.getCommands();
   assert.ok(commands.includes('hoverlearn.authorize'));
+  assert.ok(commands.includes('hoverlearn.enableAllLanguages'));
   assert.ok(commands.includes('hoverlearn.explainSelection'));
   assert.ok(commands.includes('hoverlearn.customizeKeyboardShortcuts'));
   assert.equal(
@@ -96,6 +97,15 @@ export async function run() {
       const editor = await vscode.window.showTextDocument(doc, { selection: doc.lineAt(0).range });
       let reviewed = '',
         sends = 0;
+      // The installation harness always runs in a disposable user profile.
+      const setPreference = (name: string, value: boolean) =>
+        vscode.workspace
+          .getConfiguration('hoverlearn')
+          .update(name, value, vscode.ConfigurationTarget.Global);
+      await setPreference('enabled', true);
+      assert.equal(configuration().automaticIdentifiers, false);
+      await setPreference('automaticIdentifiers', true);
+      assert.equal(configuration().automaticIdentifiers, true);
       const reviewedService = new ExplanationService(
         {
           onDidChange: events.event,
@@ -108,7 +118,16 @@ export async function run() {
             name: 'Demo',
             generate: async (prompt) => {
               sends++;
-              assert.ok(reviewed && prompt.endsWith(reviewed));
+              if (!reviewed) {
+                assert.deepEqual(JSON.parse(prompt.split('\n').at(-1)!), {
+                  language: 'fixture-pipe',
+                  symbol: 'sum',
+                  role: 'possible call',
+                });
+                assert.doesNotMatch(prompt, /localOnly|items/);
+                return '{"explanation":"Adds the values."}';
+              }
+              assert.ok(prompt.endsWith(reviewed));
               assert.equal(JSON.parse(reviewed).language, 'fixture-pipe');
               assert.doesNotMatch(prompt, /Fixture Pipe|mongoose|javascript/i);
               assert.doesNotMatch(prompt, /localOnly/);
@@ -124,13 +143,35 @@ export async function run() {
           return 'approve';
         },
       );
+      const automatic = new HoverProvider(reviewedService, { report: assert.fail, timing() {} });
       try {
+        assert.ok(reviewedService.options.enabled && reviewedService.options.automaticIdentifiers);
+        const registration = vscode.languages.registerHoverProvider('*', automatic);
+        try {
+          const hovers = await vscode.commands.executeCommand<vscode.Hover[]>(
+            'vscode.executeHoverProvider',
+            doc.uri,
+            new vscode.Position(0, 1),
+          );
+          assert.ok(
+            hovers
+              .flatMap((item) => item.contents)
+              .some((item) => typeof item !== 'string' && item.value.includes('Adds the values.')),
+          );
+          assert.equal(sends, 1);
+          assert.equal(reviewed, '');
+          console.log('VSIX_OK automatic custom language hover without a grammar or server');
+        } finally {
+          registration.dispose();
+        }
         const answer = await reviewedService.explain(doc, editor.selection, true, cancel.token);
-        assert.equal(sends, 1);
+        assert.equal(sends, 2);
         assert.ok(answer && 'value' in answer && answer.value.includes('Fixture Pipe'));
         console.log('VSIX_OK reviewed custom language selection with simulated approval');
       } finally {
-        reviewedService.dispose();
+        automatic.dispose();
+        await setPreference('automaticIdentifiers', false);
+        await setPreference('enabled', false);
       }
     }
     const simulated = new ExplanationService(

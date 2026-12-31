@@ -3,7 +3,7 @@ import { ContextFailure, type CodeContext } from '../context/context';
 import { extractGeneric, word } from '../context/generic';
 import { rangeReader } from '../context/rangeReader';
 import { supportsBabel } from '../context/language';
-import { finalizeSelection } from '../security/finalize';
+import { finalizeSelection, identifierContext } from '../security/finalize';
 import type { Options } from '../configuration';
 import { RestrictedTarget } from '../diagnostics';
 
@@ -55,17 +55,19 @@ export function wordRange(doc: vscode.TextDocument, position: vscode.Position) {
 
 // The reader uses nearby text for local masking only. Only the finalized
 // serialization can enter the review UI or the model prompt.
-export function reviewPayload(
+export function genericTarget(
   doc: vscode.TextDocument,
   range: vscode.Range,
   options: Options,
   token: vscode.CancellationToken,
+  automatic: boolean,
 ) {
   const { languageId, uri } = doc;
+  const source = rangeReader(doc);
   const candidate = extractGeneric({
-    source: rangeReader(doc),
+    source,
     target: { start: doc.offsetAt(range.start), end: doc.offsetAt(range.end) },
-    selection: true,
+    selection: !automatic,
     includeComments: false,
     includeStringLiterals: false,
     includeKeywords: options.includeKeywords,
@@ -80,17 +82,18 @@ export function reviewPayload(
         ? candidate.reason
         : 'document',
     );
-  const result = finalizeSelection(
-    {
-      ...options,
-      trusted: vscode.workspace.isTrusted,
-      path: uri.path,
-      scheme: uri.scheme,
-      languageId,
-    },
-    candidate.value.window,
-    candidate.value,
-  );
+  const policy = {
+    ...options,
+    trusted: vscode.workspace.isTrusted,
+    path: uri.path,
+    scheme: uri.scheme,
+    languageId,
+  };
+  if (automatic) {
+    const context = identifierContext(policy, candidate.value, (end) => source.read(0, end));
+    return context ? { kind: 'identifier' as const, context } : undefined;
+  }
+  const result = finalizeSelection(policy, candidate.value.window, candidate.value);
   if (result.state === 'blocked' && result.reason === 'policy')
     throw new RestrictedTarget('language');
   if (result.state !== 'ok')
@@ -99,7 +102,7 @@ export function reviewPayload(
     );
   const { serialized } = result.value;
   const context: CodeContext = JSON.parse(serialized);
-  return { context, serialized };
+  return { kind: 'review' as const, context, serialized };
 }
 
 // Retry can originate in a focused webview. Require the original selection

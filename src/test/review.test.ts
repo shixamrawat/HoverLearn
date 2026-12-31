@@ -153,6 +153,30 @@ suite('Review before disclosure', () => {
     shellscript: 'echo $value',
     plaintext: 'λ |> f',
   })) {
+    test(language + ' explains a hovered word without a selection or dialog', async () => {
+      const { service, editor, token } = await fixture(language, code);
+      Object.assign(service.options, { automaticIdentifiers: true, hoverDelay: 0 });
+      const hover = new HoverProvider(service, { report: assert.fail, timing() {} });
+      try {
+        const position = new vscode.Position(1, code.search(/[\p{ID_Start}]/u));
+        editor.selection = new vscode.Selection(position, position);
+        for (let i = 0; i < 2; i++) {
+          const reply = await hover.provideHover(editor.document, position, token);
+          const first = reply?.contents[0];
+          assert.ok(first instanceof vscode.MarkdownString);
+          assert.match(first.value, /Calls a function/);
+          const payload = JSON.parse(calls[0]!.split('\n').at(-1)!);
+          assert.deepEqual(Object.keys(payload), ['language', 'symbol', 'role']);
+          assert.equal(payload.language, language);
+          assert.equal(payload.symbol, editor.document.getText(reply?.range));
+          assert.doesNotMatch(calls[0]!, /neighbor|mongoose|javascript/i);
+        }
+        assert.equal(calls.length, 1);
+        assert.deepEqual(reviews, []);
+      } finally {
+        hover.dispose();
+      }
+    });
     test(language + ' reviews exact data before cache lookup and retry', async () => {
       const session = await fixture(language, code);
       for (const refresh of [false, false, true]) {
@@ -169,6 +193,74 @@ suite('Review before disclosure', () => {
       assert.doesNotMatch(calls[0]!, /neighbor|mongoose|javascript/i);
     });
   }
+  test('automatic identifiers keep adjacent code private and separate roles and reviewed answers', async () => {
+    const { service, editor, token } = await fixture(
+      'python',
+      'items.clean(privateValue) + clean(otherValue)',
+    );
+    Object.assign(service.options, { automaticIdentifiers: true, hoverDelay: 0 });
+    const doc = editor.document;
+    for (const start of [6, 28]) {
+      const range = new vscode.Range(1, start, 1, start + 5);
+      assert.equal(doc.getText(range), 'clean');
+      assert.ok(await service.explain(doc, range, false, token));
+    }
+    assert.equal(calls.length, 2);
+    assert.match(calls[0]!, /possible member call/);
+    assert.match(calls[1]!, /possible call/);
+    assert.doesNotMatch(calls.join(''), /privateValue|otherValue|items/);
+    editor.selection = new vscode.Selection(1, 6, 1, 11);
+    await service.explain(doc, editor.selection, true, token);
+    assert.equal(reviews.length, 1);
+    assert.equal(calls.length, 3);
+  });
+  test('automatic identifier sharing refuses literals, comments, secrets, invalid ranges and disabled keywords', async () => {
+    for (const code of [
+      'print("hidden")',
+      '# hidden',
+      '// hidden',
+      '-- hidden',
+      '<!-- hidden -->',
+      '/* start\na\nb\nc\nhidden */',
+      '"""start\na\nb\nc\nhidden"""',
+      'password = hidden',
+      'hidden.other',
+      'myhiddenValue',
+      'return',
+    ]) {
+      const { service, editor, token } = await fixture('plaintext', code);
+      Object.assign(service.options, {
+        automaticIdentifiers: true,
+        hoverDelay: 0,
+        includeKeywords: false,
+      });
+      const doc = editor.document;
+      const text = doc.getText();
+      const symbol = code === 'return' || code === 'hidden.other' ? code : 'hidden';
+      const start = text.indexOf(symbol);
+      const range = new vscode.Range(doc.positionAt(start), doc.positionAt(start + symbol.length));
+      assert.equal(await service.explain(doc, range, false, token), undefined, code);
+    }
+    assert.deepEqual(calls, []);
+    assert.deepEqual(reviews, []);
+  });
+  test('automatic identifiers respect consent, explicit capacity and cancellation during dwell', async () => {
+    const { service, editor, token } = await fixture('python', 'sum');
+    const doc = editor.document;
+    assert.equal(service.options.automaticIdentifiers, false);
+    service.options.automaticIdentifiers = true;
+    service.options.enabled = false;
+    assert.equal(await service.explain(doc, editor.selection, false, token), undefined);
+    service.options.enabled = true;
+    service.options.rateLimit = 1;
+    await assert.rejects(service.explain(doc, editor.selection, false, token), /rate/);
+    service.options.rateLimit = 10;
+    const pending = service.explain(doc, editor.selection, false, token);
+    service.options.automaticIdentifiers = false;
+    await assert.rejects(pending, vscode.CancellationError);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(reviews, []);
+  });
   test('walkthrough keeps literals and adjacent text out of prompts and renders locally', async () => {
     const session = await fixture('python', 'if ready:\n    show("fixtureLiteral", 22)');
     const reply = await session.explain();

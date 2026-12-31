@@ -5,6 +5,7 @@ import type { Detail } from './ai/prompt';
 export interface Options {
   walkthroughView: 'panel' | 'text';
   enabled: boolean;
+  automaticIdentifiers: boolean;
   excludedPaths: string[];
   languages: string[] | null;
   detailLevel: Detail;
@@ -51,6 +52,8 @@ export function configuration(): Options {
       : [],
     walkthroughView: read<string>('walkthroughView', 'panel') === 'text' ? 'text' : 'panel',
     enabled: read('enabled', false),
+    // Existing automatic hover consent and workspace defaults cannot expand this scope.
+    automaticIdentifiers: settings.inspect<boolean>('automaticIdentifiers')?.globalValue === true,
     languages,
     detailLevel: detail === 'balanced' || detail === 'detailed' ? detail : 'concise',
     hoverDelay: number('hoverDelay', 60, 0, 3000),

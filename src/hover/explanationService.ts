@@ -3,13 +3,13 @@ import { languageAllowed, type Options } from '../configuration';
 import { AIProvider, ExplanationError } from '../ai/provider';
 import { parseResponse, Explanation } from '../ai/response';
 import { formatExplanation } from './markdownFormatter';
-import { promptFor, reviewedPrompt } from '../ai/prompt';
+import { identifierPrompt, promptFor, reviewedPrompt } from '../ai/prompt';
 import { allowedFile, excludedPath } from '../security/privacyGuard';
 import { RequestManager } from '../performance/requestManager';
 import { RestrictedTarget, type Diagnostics } from '../diagnostics';
 import { supportsBabel } from '../context/language';
 import {
-  reviewPayload,
+  genericTarget,
   watchSelection,
   showSelectionReview,
   type ReviewUI,
@@ -105,6 +105,8 @@ export class ExplanationService {
         if (d === doc) cancel();
       }),
     ];
+    const automaticIdentifier =
+      !selection && !supportsBabel(languageId) && options.automaticIdentifiers;
     let selectionCurrent: (() => boolean) | undefined;
     const stale = () =>
       source.token.isCancellationRequested ||
@@ -113,6 +115,11 @@ export class ExplanationService {
       doc.version !== version ||
       doc.languageId !== languageId ||
       !vscode.workspace.isTrusted ||
+      (automaticIdentifier &&
+        (!options.enabled ||
+          !options.automaticIdentifiers ||
+          !languageAllowed(options, languageId) ||
+          !vscode.window.visibleTextEditors.some((e) => e.document === doc))) ||
       this.provider.id !== providerId ||
       this.provider.current()?.id !== model.id ||
       (selectionCurrent !== undefined &&
@@ -123,22 +130,28 @@ export class ExplanationService {
       let context: CodeContext;
       let prompt: string;
       if (!supportsBabel(languageId)) {
-        const payload = reviewPayload(doc, range, options, source.token);
-        if (!selection)
+        const payload = genericTarget(doc, range, options, source.token, automaticIdentifier);
+        if (!payload) return;
+        if (!selection && !automaticIdentifier)
           return new vscode.MarkdownString().appendText(
-            'Select code and run HoverLearn: Explain Selection to review it before sharing.',
+            'Run HoverLearn: Enable Automatic Hovers for All Languages, or use Explain Selection to review code before sharing.',
           );
-        selectionCurrent = watchSelection(doc, range, refresh, cancel, listeners);
-        if (destination.length > 200 || /[\p{Cc}\p{Cf}]/u.test(destination))
-          throw new ExplanationError('authorization');
-        if (
-          stale() ||
-          (await this.review(destination, payload.serialized)) !== 'approve' ||
-          stale()
-        )
-          throw new vscode.CancellationError();
         context = payload.context;
-        prompt = reviewedPrompt(context, payload.serialized, options.detailLevel);
+        if (payload.kind === 'identifier') {
+          if (stale()) return;
+          prompt = identifierPrompt(context, options.detailLevel);
+        } else {
+          selectionCurrent = watchSelection(doc, range, refresh, cancel, listeners);
+          if (destination.length > 200 || /[\p{Cc}\p{Cf}]/u.test(destination))
+            throw new ExplanationError('authorization');
+          if (
+            stale() ||
+            (await this.review(destination, payload.serialized)) !== 'approve' ||
+            stale()
+          )
+            throw new vscode.CancellationError();
+          prompt = reviewedPrompt(context, payload.serialized, options.detailLevel);
+        }
       } else {
         const result = await this.extractor.extract({
           source: documentSource(doc),

@@ -1,3 +1,4 @@
+import { isIdentifier } from '../security/finalize';
 import { presentation } from './languagePresentation';
 import * as vscode from 'vscode';
 import type { CodeContext } from '../context/context';
@@ -45,8 +46,7 @@ function heading(source: CodeContext, answer: Explanation) {
   const known = js && source.trimEnabled !== undefined;
   return {
     symbol:
-      source.role === 'selected code' ||
-      !/^[\p{ID_Start}_$][\p{ID_Continue}$]{0,179}$/u.test(source.symbol)
+      source.role === 'selected code' || !isIdentifier(source.symbol)
         ? 'Selection'
         : source.symbol + (known ? ': boolean' : ''),
     context: library + ' · ' + role.charAt(0).toUpperCase() + role.slice(1),

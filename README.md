@@ -2,7 +2,7 @@
 
 **[1.3.0 public preview](https://github.com/shixamrawat/HoverLearn/releases/tag/v1.3.0)** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
-HoverLearn explains code where you read it in VS Code. **The source build supports reviewed selections across VS Code languages.** The published 1.3.0 preview covers JavaScript and TypeScript, including JSX and TSX. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
+HoverLearn explains code where you read it in VS Code. **The source build supports automatic hovers and reviewed selections across VS Code languages.** The published 1.3.0 preview covers JavaScript and TypeScript, including JSX and TSX. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
 
 ![A Mongoose trim option explained with a whitespace example and native IntelliSense](resources/hover.png)
 
@@ -18,7 +18,13 @@ Build from the current branch with `npm ci` and `npm run package`, then install 
 2. Review the destination and filtered code. Choose **Approve Once** to continue, or **Reselect** to change what you share. If a name is ambiguous, select the enclosing expression or function.
 3. Short answers appear in a native hover. Select multiple lines for a walkthrough. Retry requires fresh approval.
 
-JavaScript, JSX, TypeScript and TSX keep their local Babel analysis and optional automatic explanations. For other languages, enabling hovers shows a local selection hint on eligible words. Moving the pointer never sends those words to Copilot. See [the design](docs/rfcs/0001-universal-context.md) for the reasoning.
+### Automatic hover in any language mode
+
+Run **HoverLearn: Enable Automatic Hovers for All Languages** once in the source build. Review the sharing notice and authorize Copilot if needed. Try hovering over `sum` in `total = sum(values)`. HoverLearn asks about `sum` as a possible call in the editor’s language. It does not send `total` or `values` with that request.
+
+- JavaScript, JSX, TypeScript and TSX keep their existing Babel analysis. Other modes use the editor’s word boundaries and local punctuation. A name can have several meanings, so use **Explain Selection** for more context.
+- This opt-in applies across trusted workspaces, including custom modes and plain text. Filters can miss private words inside unfamiliar comments or strings. Set `hoverlearn.languages` or `hoverlearn.excludedPaths` first if you need narrower coverage.
+- Run **HoverLearn: Disable** to stop all automatic requests. Turn off **Automatic Identifiers** in user settings to keep only parser-backed automatic explanations. Existing profiles keep their previous sharing scope until you opt in.
 
 ## Installation
 
@@ -165,18 +171,19 @@ Run **HoverLearn: Select Copilot Model** to pick another model. This sends a fre
 
 All commands use the **HoverLearn** prefix.
 
-| Command                      | Behavior                                                                                                                                      |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authorize GitHub Copilot     | Connect through VS Code and choose whether to remember the model.                                                                             |
-| Select Copilot Model         | Pick a model offered by Copilot in this window.                                                                                               |
-| Diagnostics                  | Show the running version, extension folder name, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |
-| Forget Authorization         | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                                      |
-| Enable                       | Turn on automatic hovers or start authorization if needed.                                                                                    |
-| Disable                      | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                        |
-| Explain Selection            | Explain the selection or cursor symbol in a hover, panel or text tab.                                                                         |
-| Clear Explanation Cache      | Cancel work and release cached answers and local parsing state.                                                                               |
-| Customize Keyboard Shortcuts | Open the native Keyboard Shortcuts editor filtered to HoverLearn.                                                                             |
-| Open Settings                | Filter the Settings editor to HoverLearn.                                                                                                     |
+| Command                                   | Behavior                                                                                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authorize GitHub Copilot                  | Connect through VS Code and choose whether to remember the model.                                                                             |
+| Select Copilot Model                      | Pick a model offered by Copilot in this window.                                                                                               |
+| Diagnostics                               | Show the running version, extension folder name, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |
+| Forget Authorization                      | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                                      |
+| Enable                                    | Turn on automatic hovers or start authorization if needed.                                                                                    |
+| Enable Automatic Hovers for All Languages | Enable automatic explanations and allow identifier sharing after confirmation.                                                                |
+| Disable                                   | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                        |
+| Explain Selection                         | Explain the selection or cursor symbol in a hover, panel or text tab.                                                                         |
+| Clear Explanation Cache                   | Cancel work and release cached answers and local parsing state.                                                                               |
+| Customize Keyboard Shortcuts              | Open the native Keyboard Shortcuts editor filtered to HoverLearn.                                                                             |
+| Open Settings                             | Filter the Settings editor to HoverLearn.                                                                                                     |
 
 ## Settings
 
@@ -185,6 +192,7 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 | Key                     | Default   | Purpose                                                                                                                              |
 | ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `enabled`               | `false`   | Opt into automatic hovers in authorized windows.                                                                                     |
+| `automaticIdentifiers`  | `false`   | Allow automatic identifier sharing outside parser-backed modes when `enabled` is also on.                                            |
 | `excludedPaths`         | `[]`      | Block literal file or folder segments anywhere, ignoring case. For example, `["private", "src/billing", "client.ts"]`. No wildcards. |
 | `languages`             | Unset     | Source build only. Restrict to exact VS Code language IDs. An empty or invalid list disables both modes.                             |
 | `hoverDelay`            | `60`      | Additional wait in ms for uncached automatic requests, from 0 to 3,000.                                                              |
