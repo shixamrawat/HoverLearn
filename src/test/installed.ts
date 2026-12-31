@@ -26,6 +26,8 @@ export async function run() {
   assert.ok(extension.isActive);
   const commands = await vscode.commands.getCommands();
   assert.ok(commands.includes('hoverlearn.authorize'));
+  assert.ok(commands.includes('hoverlearn.getStarted'));
+  assert.ok(commands.includes('hoverlearn.tryDemo'));
   assert.ok(commands.includes('hoverlearn.enableAllLanguages'));
   assert.ok(commands.includes('hoverlearn.explainSelection'));
   assert.ok(commands.includes('hoverlearn.customizeKeyboardShortcuts'));
@@ -61,6 +63,26 @@ export async function run() {
   assert.match(diagnostics, /Active formatter: structured-v4/);
   assert.match(diagnostics, /Last response source: none/);
   await vscode.commands.executeCommand('workbench.action.closePanel');
+  await vscode.commands.executeCommand('hoverlearn.tryDemo');
+  const sample = vscode.window.activeTextEditor!;
+  assert.equal(sample.document.uri.scheme, 'hoverlearn-demo');
+  const hints = await vscode.commands.executeCommand<vscode.Hover[]>(
+    'vscode.executeHoverProvider',
+    sample.document.uri,
+    sample.selection.active,
+  );
+  assert.ok(
+    hints
+      .flatMap((h) => h.contents)
+      .some(
+        (c) =>
+          typeof c !== 'string' &&
+          c.value.includes(new vscode.MarkdownString().appendText('Offline demo').value),
+      ),
+  );
+  await vscode.commands.executeCommand('editor.action.hideHover');
+  await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  console.log('VSIX_OK offline demo without model authorization');
   const source = "import m from 'mongoose';const s=new m.Schema({email:{type:String,trim:true}});";
   const worker = new Worker(join(path, 'out/context/worker.js'));
   try {

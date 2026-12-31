@@ -10,6 +10,15 @@ This native VS Code hover uses synthetic code and a simulated answer. The demo l
 
 **New to HoverLearn?** [Install the preview](#installation), [try a short function](#try-it) or [pick a first contribution](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22).
 
+## Try the offline demo (source build)
+
+The first time HoverLearn starts in a trusted window, choose **Try Offline Demo**, **Choose Shortcut**, or **Not Now**. To come back later, run **HoverLearn: Get Started** from the Command Palette. Profiles with a remembered model skip the invitation.
+
+1. In **Bonus scores.js**, hover over `filter` and `map` to see how each step changes the scores. The sample is read-only and uses built-in explanations. It works before Copilot authorization.
+2. Press your **Explain Selection** shortcut anywhere in the sample to open the walkthrough. The default is **Control+Period** on Mac or **Ctrl+K, then Shift+H** on Windows and Linux. You can also click **Open walkthrough** above the code.
+3. To choose different keys, select **Choose Shortcut**. In VS Code’s Keyboard Shortcuts editor, press Enter on **Explain Selection** and type your preferred combination. Check the existing commands shown before you save. Press Escape to cancel or Enter to confirm, then return to the sample and test the keys.
+4. Select **Continue setup** to connect Copilot, choose when HoverLearn can send requests or open settings. Automatic hovers for your own files start off.
+
 ## Explain code in another language
 
 Build from the current branch with `npm ci` and `npm run package`, then install the resulting VSIX. Set the editor’s language mode so the model gets the right language ID. HoverLearn also works with custom modes that have no parser or language server.
@@ -28,7 +37,7 @@ Run **HoverLearn: Enable Automatic Hovers for All Languages** once in the source
 
 ## Installation
 
-You need desktop VS Code 1.110 or newer and GitHub Copilot access through VS Code. HoverLearn uses the VS Code Language Model API. No separate API key is required.
+You need desktop VS Code 1.110 or newer. Explaining your own code requires GitHub Copilot access through VS Code. HoverLearn uses the VS Code Language Model API. No separate API key is required.
 
 **[Download hoverlearn-1.3.0.vsix](https://github.com/shixamrawat/HoverLearn/releases/download/v1.3.0/hoverlearn-1.3.0.vsix)** and skip to [Get started](#get-started). A VSIX is the installer file for a VS Code extension. The [release notes](https://github.com/shixamrawat/HoverLearn/releases/tag/v1.3.0) include the SHA-256 checksum.
 
@@ -173,6 +182,8 @@ All commands use the **HoverLearn** prefix.
 
 | Command                                   | Behavior                                                                                                                                      |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get Started                               | Try the demo, choose a shortcut, connect Copilot or configure when explanations appear.                                                       |
+| Try Offline Demo                          | Open a read-only example with built-in hovers and a walkthrough.                                                                              |
 | Authorize GitHub Copilot                  | Connect through VS Code and choose whether to remember the model.                                                                             |
 | Select Copilot Model                      | Pick a model offered by Copilot in this window.                                                                                               |
 | Diagnostics                               | Show the running version, extension folder name, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |

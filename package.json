@@ -15,7 +15,8 @@
     "AI"
   ],
   "activationEvents": [
-    "onLanguage"
+    "onLanguage",
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "scripts": {
@@ -61,6 +62,16 @@
   },
   "contributes": {
     "commands": [
+      {
+        "command": "hoverlearn.getStarted",
+        "title": "Get Started",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.tryDemo",
+        "title": "Try Offline Demo",
+        "category": "HoverLearn"
+      },
       {
         "command": "hoverlearn.authorize",
         "title": "Authorize GitHub Copilot",

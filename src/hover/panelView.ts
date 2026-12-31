@@ -259,6 +259,7 @@ window.addEventListener('message', ({ data }) => {
   if (data?.id !== id) return;
   document.querySelector('[role=status]').textContent = data.text;
   const button = document.querySelector('#retry');
+  if (!button) return;
   button.dataset.action = data.busy ? 'cancel' : 'retry';
   button.textContent = data.busy ? 'Cancel' : 'Retry';
   button.title = data.busy
@@ -275,6 +276,7 @@ export function renderPanel(
   answer: Explanation,
   provider: string,
   model = '',
+  demo = false,
 ) {
   const nonce = randomBytes(18).toString('base64');
   const lines = code.replace(/\r?\n$/, '').split(/\r?\n/);
@@ -321,14 +323,14 @@ export function renderPanel(
  <meta name="viewport" content="width=device-width,initial-scale=1"><title>HoverLearn</title><style nonce="${nonce}">${style}</style></head>
  <body data-id="${escape(id)}"><header><h1>Walkthrough</h1><nav aria-label="Explanation controls">
  <select aria-label="Explanation depth" title="Change visible sections without a new request"><option value="0">Overview</option><option value="1">Guided</option><option value="2">Detailed</option></select>
- <button data-action="copyAnswer">Copy answer</button><button id="retry" title="Request a fresh answer from Copilot" data-action="retry">Retry</button></nav></header>
- <nav class="tools" aria-label="AI settings"><button data-action="selectModel">Copilot model · ${escape(model || 'Choose')}</button></nav>
+ <button data-action="copyAnswer">Copy answer</button>${demo ? '' : '<button id="retry" title="Request a fresh answer from Copilot" data-action="retry">Retry</button>'}</nav></header>
+ ${demo ? '<nav class="tools" aria-label="Demo"><strong>Offline demo</strong><button data-action="getStarted">Continue setup</button></nav>' : ` <nav class="tools" aria-label="AI settings"><button data-action="selectModel">Copilot model · ${escape(model || 'Choose')}</button></nav>`}
  <div role="status"  aria-live="polite"></div><p class="overview">${prose(answer.explanation)}</p>
  ${section('Selected code', '<div class="row"><small>' + escape(languageLabel) + ' · ' + label + '</small><button data-action="copyCode">Copy code</button></div><pre tabindex="0" aria-label="Selected code, ' + label + '">' + selected + '</pre>')}
  ${section('Execution flow', flow)}
  ${parts.syntax && section('Syntax and concepts', '<p>' + prose(parts.syntax) + '</p>', 2)}
  ${example}
  ${(parts.inputs || parts.effects) && section('Data and side effects', '<dl>' + (parts.inputs ? '<dt>Inputs and outputs</dt><dd>' + prose(parts.inputs) + '</dd>' : '') + (parts.effects ? '<dt>Side effects</dt><dd>' + prose(parts.effects) + '</dd>' : '') + '</dl>', 2)}
- <footer>HoverLearn · ${escape(provider)} · Check AI explanations against your code.</footer>
+ <footer>HoverLearn · ${escape(provider)} · ${demo ? 'Sample answer. No model request.' : 'Check AI explanations against your code.'}</footer>
  <script nonce="${nonce}">${script}</script></body></html>`;
 }
