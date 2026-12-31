@@ -1,4 +1,4 @@
-import { presentation } from '../context/language';
+import { presentation } from './languagePresentation';
 import * as vscode from 'vscode';
 import type { CodeContext } from '../context/context';
 import type { Explanation } from '../ai/response';
@@ -7,7 +7,7 @@ export const formatterVersion = 'structured-v4';
 const titles: Record<string, string> = { mongoose: 'Mongoose', express: 'Express', react: 'React' };
 function heading(source: CodeContext, answer: Explanation) {
   const { label, js } = presentation(source.language);
-  const language = js ? label.replace(' React', '') : label;
+  const language = js ? label.replace(/ (React|JSX)$/, '') : label;
   let library = Object.hasOwn(titles, answer.library)
     ? titles[answer.library]
     : answer.library || language;

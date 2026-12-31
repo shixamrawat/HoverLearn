@@ -27,7 +27,7 @@ export function registerCommands(
       {
         modal: true,
         detail:
-          'Explanations send the target, filtered nearby code, relevant imports and declarations to the model. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. The probe and explanations can use quota or incur charges. Automatic hovers are ' +
+          'Parser-backed explanations can send filtered nearby code, imports and declarations. Other languages require review of the filtered selection before sharing. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. The probe and explanations can use quota or incur charges. Automatic hovers are ' +
           (getHover().service.options.enabled ? 'ON.' : 'off.'),
       },
       'Authorize & Remember',
@@ -115,7 +115,7 @@ export function registerCommands(
     explainSelection: async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
-        void vscode.window.showInformationMessage('Open a JavaScript or TypeScript editor first.');
+        void vscode.window.showInformationMessage('Open a text editor first.');
         return;
       }
       const selection = editor.selection;

@@ -1,3 +1,4 @@
+import { validLanguageId } from '../context/language';
 import type { Candidate, Fact, Outcome } from '../context/contracts';
 import { allowedFile, excludedPath, sensitive } from './privacyGuard';
 
@@ -122,7 +123,7 @@ export function finalizeSelection(
     !policy.trusted ||
     !allowedFile(policy.path, policy.scheme) ||
     excludedPath(policy.path, policy.excludedPaths) ||
-    !/^[a-z0-9_+.-]{1,64}$/i.test(languageId) ||
+    !validLanguageId(languageId) ||
     !['walkthrough', 'explicit'].includes(candidate.mode)
   )
     return { state: 'blocked', reason: 'policy' };

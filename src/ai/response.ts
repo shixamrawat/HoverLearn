@@ -1,4 +1,4 @@
-import { presentation } from '../context/language';
+import { supportsBabel } from '../context/language';
 import { sensitive } from '../security/privacyGuard';
 import type { CodeContext } from '../context/context';
 import { ExplanationError } from './provider';
@@ -18,7 +18,7 @@ const unsafe =
 function unfence(text: string) {
   return text
     .trim()
-    .replace(/^```(?:json|js|ts|javascript|typescript|jsx|tsx)?\s*\n([\s\S]*?)\n```$/i, '$1')
+    .replace(/^```[\w.+-]{0,64}[ \t]*\r?\n([\s\S]*?)\n```$/i, '$1')
     .trim();
 }
 
@@ -84,12 +84,7 @@ function exampleFor(value: unknown, source: CodeContext) {
     example = fragment(value).replace(/^`([^`]+)`\s*(?:→|->)\s*`([^`]+)`$/, '$1 → $2');
   } else if (value && typeof value === 'object' && 'kind' in value) {
     if (value.kind === 'code' && 'code' in value) {
-      const code = value.code;
-      example = fragment(
-        !presentation(source.language).js && typeof code === 'string'
-          ? code.trim().replace(/^```[\w.+-]{1,64}[ \t]*\r?\n([\s\S]*?)\r?\n```$/, '$1')
-          : code,
-      );
+      example = fragment(value.code);
     } else {
       let before: string;
       let after: string;
@@ -112,7 +107,7 @@ function exampleFor(value: unknown, source: CodeContext) {
       if (!before || !after || before === after) return '';
       pair = true;
       const io = value.kind === 'io';
-      const prefix = presentation(source.language).js ? '// ' : '';
+      const prefix = supportsBabel(source.language) ? '// ' : '';
       const inline = before + ' → ' + after;
       if (io && inline.length <= 54 && !inline.includes('\n')) example = inline;
       else
@@ -125,7 +120,7 @@ function exampleFor(value: unknown, source: CodeContext) {
     }
   }
   if (!example || sensitive(example)) return '';
-  const js = presentation(source.language).js;
+  const js = supportsBabel(source.language);
   const lines = example.split(/\r?\n/);
   if (
     lines.length > 7 ||
@@ -222,7 +217,7 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
   }
   const name = 'library' in data && typeof data.library === 'string' ? data.library.trim() : '';
   const library =
-    presentation(source.language).js &&
+    supportsBabel(source.language) &&
     /^@?[\w./-]{1,30}$/.test(name) &&
     source.evidence.some(
       (line) => line.endsWith(' from ' + name) || line.endsWith('require(' + name + ')'),

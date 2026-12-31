@@ -18,7 +18,7 @@ function valid({ start, end }: Span, length: number) {
   );
 }
 
-function word(source: RangeReader, cursor: number): Span | undefined {
+export function word(source: RangeReader, cursor: number): Span | undefined {
   const line = source.lineAtOffset(cursor);
   const first = source.lineStart(line);
   const last = source.lineStart(line + 1);

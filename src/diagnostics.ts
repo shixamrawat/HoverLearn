@@ -36,7 +36,8 @@ const messages: Record<Problem, string> = {
 };
 const restrictions = {
   trust: 'Explanations require a trusted workspace. Check Workspace Trust before continuing.',
-  language: 'Choose JavaScript, JSX, TypeScript or TSX and check hoverlearn.languages.',
+  language:
+    'This language is excluded or invalid. Check hoverlearn.languages in your user settings.',
   file: 'This file type or location is protected. Try a non-sensitive source file.',
   excluded: 'This path is blocked by hoverlearn.excludedPaths. Check your user settings.',
 };

@@ -1,8 +1,10 @@
+import { resetLanguageLabels } from './hover/languagePresentation';
 import { registerWalkthroughs } from './hover/walkthrough';
 import * as vscode from 'vscode';
 import { CopilotProvider, copilotAccess } from './ai/copilot';
 
-import { configuration } from './configuration';
+import { supportsBabel } from './context/language';
+import { configuration, languageAllowed } from './configuration';
 import { registerCommands } from './commands';
 import { Diagnostics } from './diagnostics';
 import { ExplanationService } from './hover/explanationService';
@@ -17,15 +19,18 @@ export function activate(context: vscode.ExtensionContext) {
   let hover: HoverProvider;
   function refreshStatus() {
     const model = provider.current();
-    const enabled = hover.service.options.enabled;
-    status.text = !enabled
-      ? 'HoverLearn · Automatic hovers off'
-      : model
-        ? 'HoverLearn · ' + model.name
-        : 'HoverLearn · Authorization required';
-    status.command = model
-      ? { command: 'hoverlearn.openSettings', title: 'Open Settings' }
-      : { command: 'hoverlearn.authorize', title: 'Authorize GitHub Copilot' };
+    const options = hover.service.options;
+    const language = vscode.window.activeTextEditor?.document.languageId;
+    const allowed = !!language && languageAllowed(options, language);
+    void vscode.commands.executeCommand('setContext', 'hoverlearn.languageAllowed', allowed);
+    if (!allowed) status.text = 'HoverLearn · Language excluded';
+    else if (!supportsBabel(language)) status.text = 'HoverLearn · Review selection before sharing';
+    else if (!options.enabled) status.text = 'HoverLearn · Automatic hovers off';
+    else status.text = model ? 'HoverLearn · ' + model.name : 'HoverLearn · Authorization required';
+    status.command =
+      model || !allowed
+        ? { command: 'hoverlearn.openSettings', title: 'Open Settings' }
+        : { command: 'hoverlearn.authorize', title: 'Authorize GitHub Copilot' };
   }
   function configure() {
     active?.dispose();
@@ -42,12 +47,14 @@ export function activate(context: vscode.ExtensionContext) {
   void provider.restore().catch((error) => log.report(error));
   context.subscriptions.push(
     registerWalkthroughs(),
+    vscode.extensions.onDidChange(resetLanguageLabels),
     log,
     provider,
     status,
     { dispose: () => active?.dispose() },
     registerCommands(provider, () => hover, log),
     provider.onDidChange(refreshStatus),
+    vscode.window.onDidChangeActiveTextEditor(refreshStatus),
     context.languageModelAccessInformation.onDidChange(() => {
       void provider.accessChanged().catch((error) => log.report(error));
     }),
