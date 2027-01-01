@@ -4,13 +4,14 @@ import type { Explanation } from '../ai/response';
 import { describe } from '../diagnostics';
 import type { ExplanationService } from './explanationService';
 import { formatWalkthrough } from './walkthrough';
-import { renderPanel } from './panelView';
+import { renderAnswer, renderPanel } from './panelView';
 
 interface Snapshot {
   id: string;
   service: ExplanationService;
   doc: vscode.TextDocument;
   version: number;
+  code: string;
   range: vscode.Range;
   answer: Explanation;
 }
@@ -18,6 +19,7 @@ interface Snapshot {
 export class WalkthroughPanel {
   private panel?: vscode.WebviewPanel;
   private current?: Snapshot;
+  private renderedId?: string;
   private pending?: vscode.CancellationTokenSource;
 
   show(
@@ -48,18 +50,30 @@ export class WalkthroughPanel {
         }
       });
       panel.onDidChangeViewState(() => {
+        // VS Code recreates a hidden webview from its last HTML, without posted updates.
+        if (!panel.visible && this.current && this.current.id !== this.renderedId)
+          this.render(this.current);
         if (panel.visible && this.pending) this.status('Requesting a fresh explanation…', true);
       });
       panel.webview.onDidReceiveMessage((message: unknown) => void this.receive(message));
     } else this.panel.reveal(this.panel.viewColumn, true);
-    this.render({ id: randomUUID(), service, doc, range, answer, version: doc.version });
+    this.render({
+      id: randomUUID(),
+      service,
+      doc,
+      range,
+      answer,
+      code: doc.getText(range),
+      version: doc.version,
+    });
   }
   private render(snapshot: Snapshot) {
     this.current = snapshot;
     const { id, service, doc, range, answer } = snapshot;
+    this.renderedId = id;
     this.panel!.webview.html = renderPanel(
       id,
-      doc.getText(range),
+      snapshot.code,
       range.start.line + 1,
       doc.languageId,
       answer,
@@ -129,7 +143,26 @@ export class WalkthroughPanel {
       if (this.current !== snapshot || source.token.isCancellationRequested) return;
       if (!result || !('sections' in result) || doc.isClosed || doc.version !== version)
         return this.status('Source changed. Explain the selection again.');
-      this.render({ ...snapshot, id: randomUUID(), answer: result });
+      const next = { ...snapshot, id: randomUUID(), answer: result };
+      const panel = this.panel!;
+      if (!panel.visible) return this.render(next);
+      const answer = renderAnswer(result, doc.languageId);
+      this.current = next;
+      // View-state events can fire while VS Code acknowledges the message.
+      this.pending = undefined;
+      const sent = await panel.webview
+        .postMessage({
+          id: snapshot.id,
+          nextId: next.id,
+          answer,
+          text: 'Explanation updated',
+          busy: false,
+        })
+        .then(
+          (posted) => posted,
+          () => false,
+        );
+      if (!sent && this.current === next && this.renderedId !== next.id) this.render(next);
     } catch (error) {
       if (this.current === snapshot && !source.token.isCancellationRequested)
         this.status(error instanceof vscode.CancellationError ? 'Cancelled.' : describe(error));

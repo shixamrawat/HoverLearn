@@ -195,6 +195,37 @@ suite('Interactive explanations', () => {
     assert.equal(calls.length, 3);
     assert.equal(editor.document.getText(), block);
   });
+  test('retry updates the live walkthrough once without reloading its controls', async () => {
+    const editor = await open(block);
+    await hover.explainSelection(editor, token.token);
+    const panel = hover['panel'];
+    const view = panel['panel']!.webview;
+    const html = view.html;
+    const id = panel['current']!.id;
+    const messages: { id: string; nextId?: string; text: string; busy: boolean }[] = [];
+    const post = view.postMessage;
+    view.postMessage = (message) => {
+      messages.push(message);
+      return post.call(view, message);
+    };
+    try {
+      await panel['receive']({ id, action: 'retry' });
+    } finally {
+      view.postMessage = post;
+    }
+    assert.ok(view.html === html, 'replacing the document drops focus and the live region');
+    assert.ok(messages[0]?.busy);
+    const finished = messages.filter((message) => !message.busy);
+    assert.deepEqual(
+      finished.map((message) => message.text),
+      ['Explanation updated'],
+    );
+    assert.equal(messages.at(-1), finished[0]);
+    assert.equal(finished[0]?.id, id);
+    assert.equal(finished[0]?.nextId, panel['current']!.id);
+    await panel['receive']({ id, action: 'retry' });
+    assert.equal(calls.length, 2);
+  });
   test('long requests persist beside the unchanged source', async () => {
     hover.service.options.walkthroughView = 'text';
     const editor = await open(block);
