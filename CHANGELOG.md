@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 — Release candidate
+
+- Run **HoverLearn: Get Started** to try the offline demo, check your Explain Selection shortcut in VS Code or connect GitHub Copilot. Profiles with a remembered model skip the welcome prompt.
+- Explore built-in hovers and a walkthrough in the read-only sample without authorizing Copilot or changing automatic hover settings.
 
 - Explain selections in other VS Code language modes, including custom modes. Review the filtered excerpt before each request outside the JavaScript and TypeScript parser.
 - Offer a separate opt-in for automatic identifier explanations in those modes. The request includes the word, language ID and estimated role. Existing profiles keep their previous automatic sharing scope.

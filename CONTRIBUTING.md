@@ -12,7 +12,7 @@ Browse [good first issues](https://github.com/shixamrawat/HoverLearn/issues?q=is
 
 ## Run a source build
 
-Fork the repository, clone your fork and branch from current `main`. The README also describes installing a release tag, which has different behavior. Use Git, Node.js 24, npm and desktop VS Code 1.110 or newer. Archive verification uses Python 3.9+.
+Fork the repository, clone your fork and branch from current `main`. Use Git, Node.js 24, npm and desktop VS Code 1.110 or newer. Archive verification uses Python 3.9+.
 
 ```sh
 git switch -c docs/my-change
