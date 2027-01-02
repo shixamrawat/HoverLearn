@@ -6,7 +6,7 @@ title: '[Bug] '
 
 For vulnerabilities use SECURITY.md. Remove private code, paths, API keys and raw logs.
 
-- HoverLearn version, VS Code version and OS
+- HoverLearn version and build source (release tag or commit), VS Code version and OS
 - Language, Copilot model if safe to share, selection or automatic hover
 - Minimal synthetic example and steps
 - Expected behavior and actual result

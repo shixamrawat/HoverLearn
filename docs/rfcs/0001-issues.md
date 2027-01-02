@@ -2,67 +2,23 @@
 
 The [Universal Language Support milestone](https://github.com/shixamrawat/HoverLearn/milestone/1) tracks [RFC 0001](0001-universal-context.md). U01–U14 are stable planning IDs. Search the milestone by ID for the live discussion and assignee. The sections below describe scope, prerequisites and updated acceptance criteria. For current readiness use [ready tasks](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22) and [blocked tasks](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20blocked%22).
 
-U01 (#9) is claimed by `@aayush-rajgupta`, and #5 by `@rahulagnihotri51` has merged. Coordinate on #9 before starting related work. Check linked pull requests as well as the ready list.
-
 ## Verified baseline
 
 The 1.3.0 baseline was verified on 2026-12-28 before production changes: `npm ci`, `npm run check` and `npm test` completed with **223 tests passing** (Node 26.8.2, npm 11.19.1, macOS arm64). The test host ran from a short temporary copy of the clean checkout because the worktree path exceeded macOS’s 103-character Electron IPC socket limit; source and configuration were unchanged. No production code was modified. Every feature pull request must still run `npm run check` and `npm test` in its own workspace.
 
 ## Issue ownership at a glance
 
-GitHub uses the labels `owner: maintainer` and `owner: community` together with `priority`, `level`, `status` and `help wanted` / `good first issue`. Claimed tasks are noted here and coordinated through their issue comments.
+GitHub uses the labels `owner: maintainer` and `owner: community` together with `priority`, `level`, `status` and `help wanted` / `good first issue`. The [live issues](https://github.com/shixamrawat/HoverLearn/milestone/1) determine ownership and readiness. Check comments and linked PRs before starting.
 
-### Universal language workstream
+- **Landed on main** — U01 by @aayush-rajgupta ([#35](https://github.com/shixamrawat/HoverLearn/pull/35)), U02–U03, U05–U08 and the U09–U11 evidence components. Reviewed selection and optional identifier sharing are available independently of the remaining Babel work.
+- **Maintainer work** — U04 [#12](https://github.com/shixamrawat/HoverLearn/issues/12) is still marked blocked. U12 [#20](https://github.com/shixamrawat/HoverLearn/issues/20) covers integrating optional evidence with scheduling and cache keys.
+- **Community research** — U13 [#21](https://github.com/shixamrawat/HoverLearn/issues/21) and U14 [#22](https://github.com/shixamrawat/HoverLearn/issues/22). Start the cross-file experiments in [#58](https://github.com/shixamrawat/HoverLearn/issues/58). Production changes need separate approval.
 
-| Work item | Issue                                                      | Priority | Difficulty   | Depends on    | Ownership                                 | Readiness / notes                                   |
-| --------- | ---------------------------------------------------------- | -------- | ------------ | ------------- | ----------------------------------------- | --------------------------------------------------- |
-| U01       | [#9](https://github.com/shixamrawat/HoverLearn/issues/9)   | P0       | beginner     | —             | Community (claimed by `@aayush-rajgupta`) | Claimed; coordinate before starting                 |
-| U02       | [#10](https://github.com/shixamrawat/HoverLearn/issues/10) | P0       | advanced     | —             | Maintainer                                | Merged in #26                                       |
-| U03       | [#11](https://github.com/shixamrawat/HoverLearn/issues/11) | P0       | advanced     | U02           | Maintainer                                | Merged in #28                                       |
-| U04       | [#12](https://github.com/shixamrawat/HoverLearn/issues/12) | P1       | advanced     | U01, U02      | Maintainer                                | Blocked; Babel isolation and JS/TS parity           |
-| U05       | [#13](https://github.com/shixamrawat/HoverLearn/issues/13) | P1       | intermediate | U02           | Community, maintainer review              | Merged in #29                                       |
-| U06       | [#14](https://github.com/shixamrawat/HoverLearn/issues/14) | P1       | beginner     | —             | Community, maintainer review              | Merged in #30                                       |
-| U07       | [#15](https://github.com/shixamrawat/HoverLearn/issues/15) | P1       | advanced     | U03, U05      | Maintainer                                | Ready after #28 and #29                             |
-| U08       | [#16](https://github.com/shixamrawat/HoverLearn/issues/16) | P1       | advanced     | U01–U07       | Maintainer                                | Blocked; universal selection integration            |
-| U09       | [#17](https://github.com/shixamrawat/HoverLearn/issues/17) | P2       | advanced     | U02           | Maintainer                                | Ready after #26                                     |
-| U10       | [#18](https://github.com/shixamrawat/HoverLearn/issues/18) | P2       | intermediate | U09           | Community, maintainer review              | Blocked; same-document symbols and definitions      |
-| U11       | [#19](https://github.com/shixamrawat/HoverLearn/issues/19) | P2       | intermediate | U09           | Community, maintainer review              | Blocked; signatures and semantic tokens             |
-| U12       | [#20](https://github.com/shixamrawat/HoverLearn/issues/20) | P2       | advanced     | U08, U10, U11 | Maintainer                                | Blocked; cache, request scheduling and measurements |
-| U13       | [#21](https://github.com/shixamrawat/HoverLearn/issues/21) | P3       | advanced     | —             | Community, maintainer review              | Ready; research only                                |
-| U14       | [#22](https://github.com/shixamrawat/HoverLearn/issues/22) | P3       | advanced     | —             | Community, maintainer review              | Ready; research only                                |
-
-### Existing verification, documentation and bug work
-
-| Issue                                                    | Area                            | Difficulty | Ownership                    | Readiness / notes                               |
-| -------------------------------------------------------- | ------------------------------- | ---------- | ---------------------------- | ----------------------------------------------- |
-| [#1](https://github.com/shixamrawat/HoverLearn/issues/1) | Profile installation guide      | beginner   | Community, maintainer review | Good first issue                                |
-| [#2](https://github.com/shixamrawat/HoverLearn/issues/2) | Windows hover/shortcut check    | beginner   | Community, maintainer review | Good first issue, help wanted                   |
-| [#3](https://github.com/shixamrawat/HoverLearn/issues/3) | Linux clean install check       | beginner   | Community, maintainer review | Help wanted                                     |
-| [#4](https://github.com/shixamrawat/HoverLearn/issues/4) | Screen-reader walkthrough check | beginner   | Community, maintainer review | Accessibility, help wanted                      |
-| [#5](https://github.com/shixamrawat/HoverLearn/issues/5) | Shadowed `next` callback        | beginner   | Community (merged in #25)    | Claimed; coordinate before starting             |
-| [#7](https://github.com/shixamrawat/HoverLearn/issues/7) | Future provider consent design  | advanced   | Community, maintainer review | Design only, help wanted; preview stays Copilot |
-
-**Maintainer-led foundational work:** U02, U03, U04, U07, U08, U09 and U12. These define shared contracts, privacy and budget decisions, Babel isolation, consent and review behavior, provider isolation, and cache/request integration. The maintainer owns readiness labels, consent policy and merges.
-
-**Community-delegable with maintainer review:** U05, U06, U10, U11, U13, U14, and issues #1–#4 and #7. U01 and #5 are already claimed by community contributors.
-
-## How to split the work
-
-| Workstream                      | Start         | Next                                               |
-| ------------------------------- | ------------- | -------------------------------------------------- |
-| Regression and language quality | U01           | U04 after U02                                      |
-| Privacy and extraction          | U02           | U03 and U05 in parallel, then U07                  |
-| Editor experience               | U06           | U08 after the safety and presentation changes land |
-| Language services               | U09 after U02 | U10 and U11 in parallel, then U12                  |
-| Research                        | U13 and U14   | Separate review before production work             |
-
-**Universal selection requires U01–U08.** U09–U12 improve depth independently. U13–U14 are research only. Existing [Windows](https://github.com/shixamrawat/HoverLearn/issues/2), [Linux](https://github.com/shixamrawat/HoverLearn/issues/3), [accessibility](https://github.com/shixamrawat/HoverLearn/issues/4) and [shadowing](https://github.com/shixamrawat/HoverLearn/issues/5) issues stay in scope without duplication. Universal automatic hover for unfamiliar and custom languages remains a long-term goal beyond the initial reviewed-selection milestone; no implementation may permanently limit automatic hover to a fixed language list or require a dedicated parser or installed language server.
-
-**Shared checks.** Use synthetic documents and simulated Copilot. Include positive and negative fixtures, assert model call counts where relevant, run `npm run check` and `npm test`, and report host versions. For runtime or manifest changes run `npm run package` and `npm run test:vsix`. No live credentials, user code, automatic downloads or publishing. Keep changes behind the existing behavior until the integration gate. Coordinate changes to shared interfaces through U02. The integration owners in U08 and U12 handle registration and wiring.
+The sections below preserve the original scope and acceptance checks. Unchecked boxes are historical planning notes. See the [roadmap](../../ROADMAP.md) for current priorities.
 
 ## U01 — Capture JS and TS behavior before changing extraction
 
-[RFC section](0001-universal-context.md#merge-and-rollout-criteria) · `good first issue`, `help wanted`, `priority: P0`, `level: beginner` · Depends on nothing · Claimed by `@aayush-rajgupta`
+[RFC section](0001-universal-context.md#merge-and-rollout-criteria) · `good first issue`, `help wanted`, `priority: P0`, `level: beginner` · Depends on nothing · Completed in #35
 
 Use `src/test/evaluation.test.ts` and `evaluation/cases.json`. Add a companion regression suite without changing production code or weakening existing checks.
 

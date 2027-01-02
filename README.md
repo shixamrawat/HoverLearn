@@ -4,11 +4,13 @@
 
 HoverLearn explains code where you read it in VS Code. **The source build supports automatic hovers and reviewed selections across VS Code languages.** The published 1.3.0 preview covers JavaScript and TypeScript, including JSX and TSX. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
 
+**Want to contribute?** [Good first issues](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Help wanted](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) · [Active milestones](https://github.com/shixamrawat/HoverLearn/milestones) · [Local setup](#build-and-test-from-source)
+
 ![A Mongoose trim option explained with a whitespace example and native IntelliSense](resources/hover.png)
 
 This native VS Code hover uses synthetic code and a simulated answer. The demo label identifies the test model.
 
-**New to HoverLearn?** [Install the preview](#installation), [try a short function](#try-it) or [pick a first contribution](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22).
+**New to HoverLearn?** [Install the preview](#installation), [try a short function](#try-it) or [see how requests work](ARCHITECTURE.md#request-path).
 
 ## Try the offline demo (source build)
 
@@ -240,7 +242,7 @@ Keep the prior VSIX. Install the new file in the same profile and reload the win
 
 ## Build and test from source
 
-Use a current Node.js release compatible with the development tools (Node 22.13+ or 24 LTS recommended), npm, Git and VS Code.
+Start from `main` for development. CI uses Node.js 24. Install npm, Git, desktop VS Code and Python 3.9+ for archive verification.
 
 ```sh
 npm ci
@@ -252,7 +254,7 @@ npm run test:vsix
 
 The check script compiles strict TypeScript, runs ESLint and checks Prettier formatting. Tests run in an isolated Extension Development Host with simulated models. The runner uses the standard VS Code installation on macOS, accepts `VSCODE_EXECUTABLE_PATH`, or downloads a test build. The package command creates the VSIX locally. The final command installs it into a temporary VS Code profile and checks activation, commands and the bundled parser.
 
-Press F5 to launch **Run HoverLearn**. For manual Copilot verification, authorize in that window, open the Mongoose example above, then compare `trim: true` with `' hello '.trim()`. Check that ordinary IntelliSense still appears, the explanation distinguishes a schema setter from a string method, and a repeated hover is fast. Try an Express route, a TypeScript declaration and selected code. Disable automatic explanations and confirm only standard hovers remain. Use synthetic examples.
+Press F5 to launch **Run HoverLearn**. For optional manual Copilot verification, authorize and enable automatic hovers in that window, open the Mongoose example above, then compare `trim: true` with `' hello '.trim()`. Check that ordinary IntelliSense still appears, the explanation distinguishes a schema setter from a string method, and a repeated hover is fast. Try an Express route, a TypeScript declaration and selected code. Disable automatic explanations and confirm only standard hovers remain. Use synthetic examples.
 
 The [evaluation dataset](evaluation/cases.json) contains 66 synthetic cases. See the [scoring guide](evaluation/README.md) for the separate, user-initiated live review. The dataset lives in the source repository.
 
