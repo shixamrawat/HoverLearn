@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -61,6 +62,32 @@ suite('Guided setup', () => {
     assert.match(html, /Explanation depth/);
     assert.match(html, /data-action="copyCode"/);
     assert.doesNotMatch(html, /data-action="(?:retry|selectModel)"/);
+
+    // Exercise the actual message handler without a Retry button.
+    const script = html.match(/<script [^>]*>([\s\S]*?)<\/script>/)![1];
+    const status = { textContent: '' };
+    let receive!: (event: { data: { id: string; text: string } }) => void;
+    runInNewContext(script!, {
+      acquireVsCodeApi: () => ({ getState() {}, setState() {} }),
+      document: {
+        body: { dataset: { id: 'sample' } },
+        addEventListener() {},
+        querySelectorAll: () => [],
+        querySelector: (selector: string) =>
+          selector === 'select'
+            ? { addEventListener() {} }
+            : selector === '[role=status]'
+              ? status
+              : null,
+      },
+      window: {
+        addEventListener: (_: string, handler: typeof receive) => {
+          receive = handler;
+        },
+      },
+    });
+    receive({ data: { id: 'sample', text: 'Copied.' } });
+    assert.equal(status.textContent, 'Copied.');
   });
   test('offline demo uses the real shortcut command, hover and panel with no preference changes', async () => {
     const ext = vscode.extensions.getExtension('shivamrawat.hoverlearn')!;

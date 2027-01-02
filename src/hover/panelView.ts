@@ -241,22 +241,49 @@ footer {
 `;
 const script = /* JavaScript */ `
 const api = acquireVsCodeApi();
-const id = document.body.dataset.id;
+let id = document.body.dataset.id;
 const depth = document.querySelector('select');
+function setDepth(section) {
+  section.open = Number(section.dataset.level) <= Number(depth.value);
+}
 function apply() {
-  for (const section of document.querySelectorAll('details'))
-    section.open = Number(section.dataset.level) <= Number(depth.value);
+  for (const section of document.querySelectorAll('details')) setDepth(section);
   api.setState({ depth: depth.value });
 }
 depth.value = api.getState()?.depth ?? '2';
 apply();
 depth.addEventListener('change', apply);
-for (const button of document.querySelectorAll('button'))
-  button.addEventListener('click', () =>
-    api.postMessage({ id, action: button.dataset.action }),
-  );
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button) api.postMessage({ id, action: button.dataset.action });
+});
+function updateAnswer(answer) {
+  // Only parse fragments from the same escaping renderer as the initial document.
+  const parser = new DOMParser();
+  for (const slot of document.querySelectorAll('[data-part]')) {
+    const part = slot.dataset.part;
+    const fresh = parser.parseFromString(answer[part], 'text/html').body;
+    const current = slot.querySelector('details');
+    const next = fresh.querySelector('details');
+    if (!current || !next) {
+      if (next) setDepth(next);
+      slot.replaceChildren(...fresh.children);
+    } else if (part === 'example') {
+      // The copy button or the scrollable code itself may have focus.
+      current.querySelector('small').replaceWith(next.querySelector('small'));
+      current.querySelector('pre').replaceChildren(...next.querySelector('pre').childNodes);
+    } else {
+      // Keep the summary and the user's open/closed state.
+      current.lastElementChild.replaceWith(next.lastElementChild);
+    }
+  }
+}
 window.addEventListener('message', ({ data }) => {
   if (data?.id !== id) return;
+  if (data.answer) {
+    updateAnswer(data.answer);
+    id = document.body.dataset.id = data.nextId;
+  }
   document.querySelector('[role=status]').textContent = data.text;
   const button = document.querySelector('#retry');
   if (!button) return;
@@ -267,6 +294,55 @@ window.addEventListener('message', ({ data }) => {
     : 'Request a fresh answer from Copilot';
 });
 `;
+
+const section = (title: string, content: string, level = 1) =>
+  '<details data-level="' +
+  level +
+  '"><summary><span>' +
+  title +
+  '</span></summary>' +
+  content +
+  '</details>';
+
+export function renderAnswer(answer: Explanation, language: string) {
+  const renderLine = presentation(language).js ? highlight : escape;
+  const parts = answer.sections!;
+  const steps = parts.flow.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  const flow =
+    steps.length > 1
+      ? '<ol role="list">' + steps.map((s) => '<li>' + prose(s) + '</li>').join('') + '</ol>'
+      : '<p>' + prose(parts.flow) + '</p>';
+  const example = answer.example
+    ? section(
+        'Example',
+        '<div class="row"><small>' +
+          (answer.example.includes(' → ') || /^(?:\/\/ )?Input\n/.test(answer.example)
+            ? 'Input → Output'
+            : /^(?:\/\/ )?Before\n/.test(answer.example)
+              ? 'Before → After'
+              : 'Code') +
+          '</small><button data-action="copyExample">Copy example</button></div><pre tabindex="0" aria-label="Example">' +
+          answer.example.split('\n').map(renderLine).join('\n') +
+          '</pre>',
+      )
+    : '';
+  return {
+    overview: '<p class="overview">' + prose(answer.explanation) + '</p>',
+    flow: section('Execution flow', flow),
+    syntax: parts.syntax && section('Syntax and concepts', '<p>' + prose(parts.syntax) + '</p>', 2),
+    example,
+    data:
+      (parts.inputs || parts.effects) &&
+      section(
+        'Data and side effects',
+        '<dl>' +
+          (parts.inputs ? '<dt>Inputs and outputs</dt><dd>' + prose(parts.inputs) + '</dd>' : '') +
+          (parts.effects ? '<dt>Side effects</dt><dd>' + prose(parts.effects) + '</dd>' : '') +
+          '</dl>',
+        2,
+      ),
+  };
+}
 
 export function renderPanel(
   id: string,
@@ -290,34 +366,7 @@ export function renderPanel(
     .join('\n');
   const label =
     lines.length === 1 ? 'Line ' + start : 'Lines ' + start + '–' + (start + lines.length - 1);
-  const parts = answer.sections!;
-  const steps = parts.flow.split(/(?<=[.!?])\s+(?=[A-Z])/);
-  const flow =
-    steps.length > 1
-      ? '<ol role="list">' + steps.map((s) => '<li>' + prose(s) + '</li>').join('') + '</ol>'
-      : '<p>' + prose(parts.flow) + '</p>';
-  const section = (title: string, content: string, level = 1) =>
-    '<details data-level="' +
-    level +
-    '"><summary><span>' +
-    title +
-    '</span></summary>' +
-    content +
-    '</details>';
-  const example = answer.example
-    ? section(
-        'Example',
-        '<div class="row"><small>' +
-          (answer.example.includes(' → ') || /^(?:\/\/ )?Input\n/.test(answer.example)
-            ? 'Input → Output'
-            : /^(?:\/\/ )?Before\n/.test(answer.example)
-              ? 'Before → After'
-              : 'Code') +
-          '</small><button data-action="copyExample">Copy example</button></div><pre tabindex="0" aria-label="Example">' +
-          answer.example.split('\n').map(renderLine).join('\n') +
-          '</pre>',
-      )
-    : '';
+  const content = renderAnswer(answer, language);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
  <meta name="viewport" content="width=device-width,initial-scale=1"><title>HoverLearn</title><style nonce="${nonce}">${style}</style></head>
@@ -325,12 +374,12 @@ export function renderPanel(
  <select aria-label="Explanation depth" title="Change visible sections without a new request"><option value="0">Overview</option><option value="1">Guided</option><option value="2">Detailed</option></select>
  <button data-action="copyAnswer">Copy answer</button>${demo ? '' : '<button id="retry" title="Request a fresh answer from Copilot" data-action="retry">Retry</button>'}</nav></header>
  ${demo ? '<nav class="tools" aria-label="Demo"><strong>Offline demo</strong><button data-action="getStarted">Continue setup</button></nav>' : ` <nav class="tools" aria-label="AI settings"><button data-action="selectModel">Copilot model · ${escape(model || 'Choose')}</button></nav>`}
- <div role="status"  aria-live="polite"></div><p class="overview">${prose(answer.explanation)}</p>
+ <div role="status"  aria-live="polite"></div><div data-part="overview">${content.overview}</div>
  ${section('Selected code', '<div class="row"><small>' + escape(languageLabel) + ' · ' + label + '</small><button data-action="copyCode">Copy code</button></div><pre tabindex="0" aria-label="Selected code, ' + label + '">' + selected + '</pre>')}
- ${section('Execution flow', flow)}
- ${parts.syntax && section('Syntax and concepts', '<p>' + prose(parts.syntax) + '</p>', 2)}
- ${example}
- ${(parts.inputs || parts.effects) && section('Data and side effects', '<dl>' + (parts.inputs ? '<dt>Inputs and outputs</dt><dd>' + prose(parts.inputs) + '</dd>' : '') + (parts.effects ? '<dt>Side effects</dt><dd>' + prose(parts.effects) + '</dd>' : '') + '</dl>', 2)}
+ <div data-part="flow">${content.flow}</div>
+ <div data-part="syntax">${content.syntax}</div>
+ <div data-part="example">${content.example}</div>
+ <div data-part="data">${content.data}</div>
  <footer>HoverLearn · ${escape(provider)} · ${demo ? 'Sample answer. No model request.' : 'Check AI explanations against your code.'}</footer>
  <script nonce="${nonce}">${script}</script></body></html>`;
 }
