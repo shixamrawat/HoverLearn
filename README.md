@@ -1,8 +1,8 @@
 # HoverLearn
 
-**[1.3.0 public preview](https://github.com/shixamrawat/HoverLearn/releases/tag/v1.3.0)** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+**1.4.0 preview** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
-HoverLearn explains code where you read it in VS Code. **The source build supports automatic hovers and reviewed selections across VS Code languages.** The published 1.3.0 preview covers JavaScript and TypeScript, including JSX and TSX. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
+HoverLearn explains code where you read it in VS Code. Select a function for a walkthrough beside your editor, or enable short explanations alongside IntelliSense. Try the offline demo without an account. Explanations of your own code use GitHub Copilot.
 
 **Want to contribute?** [Good first issues](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Help wanted](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) · [Active milestones](https://github.com/shixamrawat/HoverLearn/milestones) · [Local setup](#build-and-test-from-source)
 
@@ -12,7 +12,7 @@ This native VS Code hover uses synthetic code and a simulated answer. The demo l
 
 **New to HoverLearn?** [Install the preview](#installation), [try a short function](#try-it) or [see how requests work](ARCHITECTURE.md#request-path).
 
-## Try the offline demo (source build)
+## Try the offline demo
 
 The first time HoverLearn starts in a trusted window, choose **Try Offline Demo**, **Choose Shortcut**, or **Not Now**. To come back later, run **HoverLearn: Get Started** from the Command Palette. Profiles with a remembered model skip the invitation.
 
@@ -23,7 +23,7 @@ The first time HoverLearn starts in a trusted window, choose **Try Offline Demo*
 
 ## Explain code in another language
 
-Build from the current branch with `npm ci` and `npm run package`, then install the resulting VSIX. Set the editor’s language mode so the model gets the right language ID. HoverLearn also works with custom modes that have no parser or language server.
+Set the editor’s language mode so the model gets the right language ID. HoverLearn also works with custom modes that have no parser or language server.
 
 1. Authorize Copilot in a trusted window. Select an expression such as `total = sum(values)` in Python and run **HoverLearn: Explain Selection**. With no selection, the command uses the word at the cursor.
 2. Review the destination and filtered code. Choose **Approve Once** to continue, or **Reselect** to change what you share. If a name is ambiguous, select the enclosing expression or function.
@@ -31,7 +31,7 @@ Build from the current branch with `npm ci` and `npm run package`, then install 
 
 ### Automatic hover in any language mode
 
-Run **HoverLearn: Enable Automatic Hovers for All Languages** once in the source build. Review the sharing notice and authorize Copilot if needed. Try hovering over `sum` in `total = sum(values)`. HoverLearn asks about `sum` as a possible call in the editor’s language. It does not send `total` or `values` with that request.
+Run **HoverLearn: Enable Automatic Hovers for All Languages** once. Review the sharing notice and authorize Copilot if needed. Try hovering over `sum` in `total = sum(values)`. HoverLearn asks about `sum` as a possible call in the editor’s language. It does not send `total` or `values` with that request.
 
 - JavaScript, JSX, TypeScript and TSX keep their existing Babel analysis. Other modes use the editor’s word boundaries and local punctuation. A name can have several meanings, so use **Explain Selection** for more context.
 - This opt-in applies across trusted workspaces, including custom modes and plain text. Filters can miss private words inside unfamiliar comments or strings. Set `hoverlearn.languages` or `hoverlearn.excludedPaths` first if you need narrower coverage.
@@ -41,24 +41,20 @@ Run **HoverLearn: Enable Automatic Hovers for All Languages** once in the source
 
 You need desktop VS Code 1.110 or newer. Explaining your own code requires GitHub Copilot access through VS Code. HoverLearn uses the VS Code Language Model API. No separate API key is required.
 
-**[Download hoverlearn-1.3.0.vsix](https://github.com/shixamrawat/HoverLearn/releases/download/v1.3.0/hoverlearn-1.3.0.vsix)** and skip to [Get started](#get-started). A VSIX is the installer file for a VS Code extension. The [release notes](https://github.com/shixamrawat/HoverLearn/releases/tag/v1.3.0) include the SHA-256 checksum.
-
-**Building the exact preview from source?** Install Git and Node.js 24 with npm. Open a terminal in the folder where you keep projects. Run these commands one at a time.
+If you already have the 1.4.0 VSIX, go to [Get started](#get-started). To build it locally, open a checkout where `package.json` shows version `1.4.0`. Use Node.js 24 and npm in the repository root.
 
 ```sh
-git clone --branch v1.3.0 https://github.com/shixamrawat/HoverLearn.git
-cd HoverLearn
 npm ci
 npm run package
 ```
 
-Look for `hoverlearn-1.3.0.vsix` in the HoverLearn folder. If the build fails, check `node --version` and confirm your terminal is in the folder containing `package.json`. No Marketplace installation is required.
+This creates `hoverlearn-1.4.0.vsix`. The [earlier 1.3.0 preview](https://github.com/shixamrawat/HoverLearn/releases/tag/v1.3.0) supports only JavaScript, JSX, TypeScript and TSX and does not include guided setup.
 
 ## Get started
 
-1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.3.0.vsix`.
-2. Reload the window if prompted. Open a trusted project. In the window you plan to use, run **HoverLearn: Diagnostics** from the Command Palette (⇧⌘P on Mac or Ctrl+Shift+P on Windows and Linux). Confirm **Running version** shows **1.3.0**. If it differs, [check your profile](#troubleshooting).
-3. Sign in to GitHub Copilot and open a JavaScript, JSX, TypeScript or TSX file. From the Command Palette, run **HoverLearn: Authorize GitHub Copilot**.
+1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.4.0.vsix`.
+2. Reload the window if prompted. Open a trusted project. In the window you plan to use, run **HoverLearn: Diagnostics** from the Command Palette (⇧⌘P on Mac or Ctrl+Shift+P on Windows and Linux). Confirm **Running version** shows **1.4.0**. If it differs, [check your profile](#troubleshooting).
+3. [Try the offline demo](#try-the-offline-demo) or sign in to GitHub Copilot to explain your own code. To connect, run **HoverLearn: Authorize GitHub Copilot**.
 4. Choose **This Window Only** or **Authorize & Remember**. Pick a model if prompted and approve VS Code’s access request. Authorization sends a short code-free probe. Remembering a model stores its ID in the current profile.
 5. Choose **Selection Only** when prompted. Select a function and run **HoverLearn: Explain Selection**. Run **HoverLearn: Enable** for automatic hovers.
 
@@ -76,7 +72,7 @@ function activeNames(members) {
 
 Right-click and choose **HoverLearn: Explain Selection**. Look for two steps in the walkthrough. First, `filter` keeps active members. Then `map` returns their names. Select just `filter` and run the command again for a short explanation. Actual wording varies.
 
-If nothing appears, run **HoverLearn: Diagnostics** and check the running version, model and authorization status. See [troubleshooting](#troubleshooting) or the [preview release notes](docs/preview-1.3.0.md).
+If nothing appears, run **HoverLearn: Diagnostics** and check the running version, model and authorization status. See [troubleshooting](#troubleshooting) or the [changelog](CHANGELOG.md).
 
 ## Configure selection-only use
 
@@ -96,7 +92,7 @@ Run **HoverLearn: Open Settings** or add these example values to your User Setti
 - Filtering can miss sensitive information. Masked literals can hide thresholds. Verify explanations against the code.
 - Copilot availability depends on your account, organization and model access. There is no fallback service.
 - The rolling request limit applies in one window. HoverLearn does not track tokens, costs or account-wide quotas.
-- The maintainer verified short explanations and interactive walkthroughs with live Copilot on macOS. Automated tests simulate Copilot. Windows, Linux and screen-reader checks remain open. See the [release audit](docs/release-audit.md).
+- Automated tests simulate Copilot. The [1.3.0 audit](docs/release-audit.md) covers the previous preview. See [release checks](RELEASE-CHECKS.md) for the manual verification steps.
 
 ## What it explains
 
@@ -124,7 +120,7 @@ Hover over `trim`. A useful answer might look like this.
 >
 > _HoverLearn · Copilot_
 
-On `email.trim()` the target is a method call. HoverLearn sends different syntax and declaration evidence for each case. The example above illustrates the intended result. Actual answers vary and may be wrong. See the [Mongoose setter reference](<https://mongoosejs.com/docs/api/schemastring.html#SchemaString.prototype.trim()>).
+On `email.trim()` the target is a method call. HoverLearn sends different syntax and declaration evidence for each case. The example above illustrates the intended result. Actual answers vary and may be wrong. See the [Mongoose setter reference](https://mongoosejs.com/docs/api/schemastring.html#SchemaString.prototype.trim%28%29).
 
 The local parser checks how the name is used. For example, a field named `timestamps` in the schema definition and the `timestamps` option in the second argument do different jobs. HoverLearn also checks the receiver of `map()` and `populate()`, the constructor behind `new Map()`, and the callback that supplies Express `next`. When the implementation is unclear, the prompt asks the model to say so.
 
@@ -207,14 +203,14 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 | `enabled`               | `false`   | Opt into automatic hovers in authorized windows.                                                                                     |
 | `automaticIdentifiers`  | `false`   | Allow automatic identifier sharing outside parser-backed modes when `enabled` is also on.                                            |
 | `excludedPaths`         | `[]`      | Block literal file or folder segments anywhere, ignoring case. For example, `["private", "src/billing", "client.ts"]`. No wildcards. |
-| `languages`             | Unset     | Source build only. Restrict to exact VS Code language IDs. An empty or invalid list disables both modes.                             |
+| `languages`             | Unset     | Restrict to exact VS Code language IDs. An empty or invalid list disables both modes.                                                |
 | `hoverDelay`            | `60`      | Additional wait in ms for uncached automatic requests, from 0 to 3,000.                                                              |
 | `detailLevel`           | `concise` | Choose `concise`, `balanced` or `detailed`.                                                                                          |
 | `preferredModel`        | Empty     | Choose when multiple Copilot models are available or set an exact model ID. Authorize again after changing this.                     |
 | `cacheSize`             | `300`     | Up to 2,000 answers in memory. Zero disables answer caching.                                                                         |
 | `cacheExpiration`       | `30`      | Lifetime in minutes, from 1 to 1,440.                                                                                                |
 | `rateLimit`             | `10`      | Per window per rolling minute. One slot is reserved for selection. A limit of 1 disables new automatic requests.                     |
-| `maxContextSize`        | `2000`    | Serialized code context in characters, from 300 to 8,000. Prompt instructions are additional.                                        |
+| `maxContextSize`        | `2000`    | Serialized code context in UTF-16 code units, from 300 to 8,000. Prompt instructions are additional.                                 |
 | `walkthroughView`       | `panel`   | Use `text` for the plain-text walkthrough.                                                                                           |
 | `requestTimeout`        | `15000`   | Model timeout in ms, from 1,000 to 60,000.                                                                                           |
 | `includeKeywords`       | `true`    | Allow language keywords.                                                                                                             |
@@ -222,6 +218,8 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 | `includeStringLiterals` | `false`   | Allow a fragment when hovering text inside a literal.                                                                                |
 
 ## Upgrade and rollback
+
+Upgrading from 1.3.0? Your existing language filter and automatic hover settings still apply. Automatic identifier sharing in other language modes requires a separate opt-in. If you saved a list of language IDs, update it to include any new modes you want to use.
 
 Upgrading from a private preview? Disable automatic hovers and use **Forget Authorization** in that build first. Revoke obsolete keys at their issuer. The new version leaves previous connections and usage records untouched and requires fresh Copilot authorization. Existing user settings, including automatic hovers, persist.
 
@@ -233,7 +231,7 @@ Keep the prior VSIX. Install the new file in the same profile and reload the win
 
 - **Protected target** — Check exclusions and the file type. Try a complete expression away from credentials. Masked literals alone cannot be explained. If unrelated syntax breaks recovery, finish open strings or blocks. Large selections must fit alongside context. Reduce the selection before raising the limit.
 
-- **Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.3.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
+- **Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.4.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, language filter, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.
@@ -262,7 +260,7 @@ See [Architecture and testing](ARCHITECTURE.md), [Privacy](PRIVACY.md) and the [
 
 ## Contribute
 
-For development, fork the repository and branch from `main`. The installation commands above check out the release tag. Try a [starter task](CONTRIBUTING.md#starter-tasks), read the [code of conduct](CODE_OF_CONDUCT.md) or [report a vulnerability privately](SECURITY.md).
+For development, fork the repository and branch from `main`. Try a [starter task](CONTRIBUTING.md#starter-tasks), read the [code of conduct](CODE_OF_CONDUCT.md) or [report a vulnerability privately](SECURITY.md).
 
 ## Credits and license
 
