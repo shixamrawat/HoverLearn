@@ -1,3 +1,5 @@
+import { isDemo, OfflineDemo, openDemo } from './hover/demo';
+import { offerSetup, chooseShortcut } from './getStarted';
 import { resetLanguageLabels } from './hover/languagePresentation';
 import { registerWalkthroughs } from './hover/walkthrough';
 import * as vscode from 'vscode';
@@ -11,6 +13,7 @@ import { ExplanationService } from './hover/explanationService';
 import { HoverProvider } from './hover/hoverProvider';
 
 export function activate(context: vscode.ExtensionContext) {
+  const demo = new OfflineDemo();
   const provider = new CopilotProvider(copilotAccess(context));
   const log = new Diagnostics(context.extension);
   const status = vscode.languages.createLanguageStatusItem('hoverlearn.state', '*');
@@ -21,9 +24,15 @@ export function activate(context: vscode.ExtensionContext) {
     const model = provider.current();
     const options = hover.service.options;
     const language = vscode.window.activeTextEditor?.document.languageId;
-    const allowed = !!language && languageAllowed(options, language);
+    const sample = isDemo(vscode.window.activeTextEditor?.document);
+    const allowed = sample || (!!language && languageAllowed(options, language));
     void vscode.commands.executeCommand('setContext', 'hoverlearn.languageAllowed', allowed);
-    if (!allowed) status.text = 'HoverLearn · Language excluded';
+    if (sample) {
+      status.text = 'HoverLearn · Offline demo';
+      status.command = { command: 'hoverlearn.getStarted', title: 'Continue setup' };
+      return;
+    }
+    if (!allowed || !language) status.text = 'HoverLearn · Language excluded';
     else if (!options.enabled) status.text = 'HoverLearn · Automatic hovers off';
     else if (!supportsBabel(language) && !options.automaticIdentifiers)
       status.text = 'HoverLearn · Review selection before sharing';
@@ -47,13 +56,14 @@ export function activate(context: vscode.ExtensionContext) {
   configure();
   void provider.restore().catch((error) => log.report(error));
   context.subscriptions.push(
+    demo,
     registerWalkthroughs(),
     vscode.extensions.onDidChange(resetLanguageLabels),
     log,
     provider,
     status,
     { dispose: () => active?.dispose() },
-    registerCommands(provider, () => hover, log),
+    registerCommands(provider, () => hover, log, demo),
     provider.onDidChange(refreshStatus),
     vscode.window.onDidChangeActiveTextEditor(refreshStatus),
     context.languageModelAccessInformation.onDidChange(() => {
@@ -68,4 +78,11 @@ export function activate(context: vscode.ExtensionContext) {
       configure();
     }),
   );
+  if (context.extensionMode === vscode.ExtensionMode.Production)
+    void offerSetup(context.globalState)
+      .then(async (action) => {
+        if (action === 'demo') await openDemo();
+        if (action === 'shortcut') await chooseShortcut();
+      })
+      .catch((error) => log.report(error));
 }

@@ -1,3 +1,5 @@
+import { getStarted } from './getStarted';
+import { isDemo, openDemo, type OfflineDemo } from './hover/demo';
 import { ExplanationError } from './ai/provider';
 import * as vscode from 'vscode';
 import type { CopilotProvider } from './ai/copilot';
@@ -14,6 +16,7 @@ export function registerCommands(
   provider: CopilotProvider,
   getHover: () => HoverProvider,
   log: Diagnostics,
+  demo: OfflineDemo,
 ) {
   const update = (enabled: boolean) =>
     vscode.workspace
@@ -72,6 +75,22 @@ export function registerCommands(
   }
   const authorize = () => exclusive(configure);
   const handlers: Record<string, () => unknown> = {
+    getStarted: () =>
+      getStarted(!!provider.current(), () =>
+        exclusive(async () => {
+          if (!provider.current() && !(await authorizeCopilot())) return;
+          if (getHover().service.options.automaticIdentifiers)
+            await vscode.workspace
+              .getConfiguration('hoverlearn')
+              .update('automaticIdentifiers', false, vscode.ConfigurationTarget.Global);
+          await update(true);
+          vscode.window.setStatusBarMessage(
+            'HoverLearn · Automatic JavaScript and TypeScript hovers enabled',
+            4000,
+          );
+        }),
+      ),
+    tryDemo: () => openDemo(),
     authorize,
 
     selectModel: () =>
@@ -140,6 +159,7 @@ export function registerCommands(
         void vscode.window.showInformationMessage('Open a text editor first.');
         return;
       }
+      if (isDemo(editor.document)) return demo.explain(editor.document);
       const selection = editor.selection;
       const version = editor.document.version;
       const hover = getHover();

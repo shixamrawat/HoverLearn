@@ -1,6 +1,10 @@
 # Architecture and verification
 
-HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest activates for any language and declares eleven commands and user-level settings. A local webview presents longer answers. There is no HoverLearn backend or separate conversation.
+HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest activates for any language or after startup and declares thirteen commands and user-level settings. A local webview presents longer answers. There is no HoverLearn backend or separate conversation.
+
+## First use
+
+The production extension offers setup once per profile. The Get Started command remains available after dismissal. VS Code owns the keybinding recorder, conflict display and profile overrides. The `hoverlearn-demo` document has its own read-only content, CodeLens actions and hover provider. Explain Selection routes this sample to a separate walkthrough panel without an explanation service. Retry and model selection are unavailable in this panel. The ordinary file policy rejects the demo scheme.
 
 ## Request path
 

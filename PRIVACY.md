@@ -1,5 +1,9 @@
 # HoverLearn privacy
 
+## First use and offline demo
+
+HoverLearn stores a local flag in the profile so the welcome invitation appears once. The read-only demo uses bundled code and answers. It does not send a model request, access project files, or enable automatic hovers. VS Code handles recording shortcuts and saving any keybindings you confirm.
+
 ## When code leaves the editor
 
 Automatic explanations start disabled. HoverLearn uses only GitHub Copilot models exposed by VS Code. VS Code handles sign-in and access. **Authorize GitHub Copilot** and **Select Copilot Model** can send a code-free confirmation prompt. Requests can consume quota or incur charges.

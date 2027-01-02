@@ -8,7 +8,7 @@ import { renderAnswer, renderPanel } from './panelView';
 
 interface Snapshot {
   id: string;
-  service: ExplanationService;
+  service: ExplanationService | undefined;
   doc: vscode.TextDocument;
   version: number;
   code: string;
@@ -23,7 +23,7 @@ export class WalkthroughPanel {
   private pending?: vscode.CancellationTokenSource;
 
   show(
-    service: ExplanationService,
+    service: ExplanationService | undefined,
     doc: vscode.TextDocument,
     range: vscode.Range,
     answer: Explanation,
@@ -32,7 +32,7 @@ export class WalkthroughPanel {
     if (!this.panel) {
       const panel = vscode.window.createWebviewPanel(
         'hoverlearn.walkthrough',
-        'HoverLearn',
+        service ? 'HoverLearn' : 'HoverLearn Demo',
         { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
         {
           enableScripts: true,
@@ -77,8 +77,9 @@ export class WalkthroughPanel {
       range.start.line + 1,
       doc.languageId,
       answer,
-      service.provider.name,
-      service.provider.current()?.name,
+      service?.provider.name ?? 'Offline demo',
+      service?.provider.current()?.name,
+      !service,
     );
   }
   private status(text: string, busy = false) {
@@ -109,7 +110,11 @@ export class WalkthroughPanel {
       return;
     const { doc, range, service, answer, version } = snapshot;
     const action = message.action;
-    if (action === 'selectModel') {
+    if (!service && action === 'getStarted') {
+      await vscode.commands.executeCommand('hoverlearn.getStarted');
+      return;
+    }
+    if (service && action === 'selectModel') {
       this.cancel();
       await vscode.commands.executeCommand('hoverlearn.' + action);
       return;
@@ -123,7 +128,7 @@ export class WalkthroughPanel {
           ? doc.getText(range)
           : action === 'copyExample'
             ? answer.example
-            : formatWalkthrough(answer, service.provider.name);
+            : formatWalkthrough(answer, service?.provider.name ?? 'Offline demo');
       try {
         await vscode.env.clipboard.writeText(text);
         if (this.current === snapshot) this.status('Copied.', !!this.pending);
@@ -132,7 +137,7 @@ export class WalkthroughPanel {
       }
       return;
     }
-    if (action !== 'retry' || this.pending) return;
+    if (!service || action !== 'retry' || this.pending) return;
     if (doc.isClosed || doc.version !== version)
       return this.status('Source changed. Explain the selection again.');
     const source = new vscode.CancellationTokenSource();
