@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Explain selections in other VS Code language modes, including custom modes. Review the filtered excerpt before each request outside the JavaScript and TypeScript parser.
+- Offer a separate opt-in for automatic identifier explanations in those modes. The request includes the word, language ID and estimated role. Existing profiles keep their previous automatic sharing scope.
+- Keep keyboard focus in the walkthrough and announce successful retries.
+
 ## 1.3.0 — Copilot-only preview
 
 - Use GitHub Copilot through the VS Code Language Model API for all explanations. Authorize again after upgrading.

@@ -10,4 +10,4 @@ See [privacy and data flow](PRIVACY.md) and [release review](RELEASE-CHECKS.md).
 
 If you cannot reach the maintainer privately, open a neutral issue titled “Private contact requested” with no details about the finding. Wait for a confidential channel before sharing a reproduction. Never attach an unsanitized diagnostic export.
 
-The review target is the latest preview on main. Older VSIX builds have no guaranteed backports. Maintainers should reproduce reports with synthetic fixtures, coordinate disclosure with the reporter and add regression tests before describing a fix publicly.
+Identify the affected release tag or source commit. The public preview and `main` can share a version number while their behavior differs. Older VSIX builds have no guaranteed backports. Maintainers should reproduce reports with synthetic fixtures, coordinate disclosure with the reporter and add regression tests before describing a fix publicly.

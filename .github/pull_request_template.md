@@ -1,6 +1,6 @@
 ## What changes for users?
 
-Describe the problem, the change and any related issue. Include a synthetic before/after example when useful.
+Link the issue or approved proposal and describe the problem and change. For a partial fix, list what remains open. Include a synthetic before/after example when useful.
 
 ## Verification
 

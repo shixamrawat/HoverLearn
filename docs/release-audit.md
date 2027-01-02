@@ -1,6 +1,6 @@
 # HoverLearn 1.3.0 release audit
 
-**Release candidate for owner review.** No Marketplace upload or visibility change is part of this review.
+**Historical snapshot for the 1.3.0 preview.** Branches, test results and open checks below describe that review. See [current release gates](../RELEASE.md) for the next candidate. No Marketplace upload or visibility change is part of this review.
 
 ## Live Copilot check
 

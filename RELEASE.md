@@ -1,13 +1,13 @@
-# HoverLearn 1.3.0 preview
+# Release decisions
 
-This candidate uses GitHub Copilot through the VS Code Language Model API. See the [release notes](docs/preview-1.3.0.md), [issue drafts](docs/community-issues.md), [audit](docs/release-audit.md), [verification instructions](RELEASE-CHECKS.md) and [upgrade notes](README.md#upgrade-and-rollback). No publication is automated.
+The [1.3.0 GitHub preview](docs/preview-1.3.0.md) uses Copilot and supports JavaScript and TypeScript, including JSX and TSX. Its [audit](docs/release-audit.md) records historical evidence. The public repository has advanced since that release. See the [changelog](CHANGELOG.md) and [upgrade notes](README.md#upgrade-and-rollback).
+
+Track the next candidate in [Marketplace readiness](https://github.com/shixamrawat/HoverLearn/issues/44). Record the commit, version and VSIX digest alongside the [verification results](RELEASE-CHECKS.md). Publication is manual.
 
 ## Publication gates
 
-- [ ] Verify the private archive, compare every rewritten commit, and get owner approval before replacing shared history or removing backup branches. Check all remote refs for the old email again before opening access.
-- [ ] Confirm private vulnerability reporting and publicly readable support, privacy, license and screenshot links.
+- [ ] Confirm the private reporting route and check public support, privacy, license and screenshot links.
 - [ ] Verify the final commit on Windows, Linux and macOS, including the minimum supported editor. Test native shortcuts, screen readers, clipboard, themes and rollback.
-- [x] The maintainer verified real Copilot access, a short explanation and an interactive walkthrough on macOS.
+- [ ] Repeat the user-initiated Copilot check with a short explanation and an interactive walkthrough on the candidate.
 - [ ] Separately verify cancellation, revocation, model selection, restart and [answer quality](evaluation/README.md) using synthetic code.
-- [ ] Obtain owner approval before changing repository visibility.
 - [ ] For a separate Marketplace submission, verify ownership of publisher `shivamrawat`, ID availability, applicable terms and the rendered listing. Obtain separate approval for the exact reviewed VSIX.

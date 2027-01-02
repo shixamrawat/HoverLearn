@@ -1,6 +1,6 @@
 # Preview issue drafts
 
-Each section can be filed separately. Use synthetic examples only. Report security concerns through [SECURITY.md](../SECURITY.md).
+These historical drafts have already been filed. Check [live issues](https://github.com/shixamrawat/HoverLearn/issues) for scope and ownership before contributing. Use synthetic examples only. Report security concerns through [SECURITY.md](../SECURITY.md).
 
 ## Write a quick guide to installing in a named VS Code profile
 

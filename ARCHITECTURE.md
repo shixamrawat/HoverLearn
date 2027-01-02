@@ -21,7 +21,7 @@ The parser preserves selection line breaks and uses normal hover evidence for si
 
 The service returns a validated walkthrough object for long selections. The default `WalkthroughPanel` reuses one editor beside the source. A local tokenizer colors bounded code, and ordered sentences form a connected sequence only for multi-step flows. Depth presets change disclosure state locally. The alternative [virtual document](https://code.visualstudio.com/api/extension-guides/virtual-documents) uses the same plain-text formatter as Copy answer. Native short answers keep the three-second selection handoff.
 
-The panel denies resource access by default and permits only nonce-bound local styles and script. All variable text is escaped. A per-render ID ties copy, retry and cancel messages to a host-owned snapshot. Retry checks the document version, skips the cached answer and keeps the usual validation, deduplication, cancellation and provider limits. Changing Copilot models disposes the panel.
+The panel denies resource access by default and permits only nonce-bound local styles and script. All variable text is escaped. A per-answer ID ties copy, retry and cancel messages to a host-owned snapshot. Retry checks the document version, skips the cached answer and keeps the usual validation, deduplication, cancellation and provider limits. On success, a visible panel updates the answer in place and announces “Explanation updated” through a polite live region. This preserves keyboard focus and the selected depth. Changing Copilot models disposes the panel.
 
 ## Local evidence and presentation
 
